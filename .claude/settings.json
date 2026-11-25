@@ -1,0 +1,9 @@
+{
+  "permissions": {
+    "deny": [
+      "Bash(sudo *)",
+      "Bash(nft *)",
+      "Read(./keys/**)"
+    ]
+  }
+}
