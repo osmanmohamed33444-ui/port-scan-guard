@@ -1,0 +1,6 @@
+scapy
+fastapi
+uvicorn
+pyyaml
+cryptography
+pytest

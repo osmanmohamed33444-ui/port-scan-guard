@@ -1,0 +1,23 @@
+# Shared settings: change values here, not in the code.
+interface: enp0s8             # Ubuntu's lab network card
+protected_ip: 192.168.56.10
+admin_ips: [192.168.56.1]     # never blocked; the only ones that may open the dashboard
+dashboard_port: 8000
+website_port: 8080
+ssh_port: 22
+
+r1:                           # fast scans
+  min_ports: 15
+  window_seconds: 10
+trw:                          # slow scans (R3)
+  factor: 4
+  scanner_threshold: 99
+  normal_threshold: 0.01
+knock:
+  udp_port: 40000
+  max_age_seconds: 30
+  open_seconds: 30
+fight_back:
+  block_minutes: 10
+
+database: data/incidents.db

@@ -1,0 +1,1 @@
+# Base firewall rules. Role B. Load with: sudo nft -f guard.nft
