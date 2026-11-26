@@ -9,6 +9,9 @@ One Python program protects one Linux computer (this Ubuntu VM) against port sca
 The full work plan (goals, success criteria, design, roles, test plan T1-T21, what we measure, demo) is imported here:
 @docs/work-plan.md
 
+Where we are now (what is done and what comes next, for each role):
+@docs/progress.md
+
 ## Scope
 - Python 3 only: Scapy, cryptography, FastAPI, SQLite. Don't introduce other languages.
 - One protected machine, TCP over IPv4, traffic in both directions (requests and our replies).
@@ -23,7 +26,7 @@ The full work plan (goals, success criteria, design, roles, test plan T1-T21, wh
 - Both: main.py (connects the parts), config.yaml (all settings), models.py (shared formats), tools/, tests/, recordings/ (saved .pcap files)
 - A: capture.py, replay.py, tracker.py, rules.py, unmask.py, alerts.py
 - B: firewall.py, guard.nft, modes.py, knock_checker.py, knock_client.py, responder.py, db.py, dashboard/
-- Who takes A and who takes B is not decided yet; until then, help with either.
+- A is Mohamed Osman, B is Mohammed Egbaria; git config user.name shows which of us you are working with. Ask before changing a file that belongs to the other role.
 
 ## Shared formats: change only after both of us agree
 - models.Incident is the one format both roles depend on.
@@ -72,4 +75,5 @@ The full work plan (goals, success criteria, design, roles, test plan T1-T21, wh
 - Don't change models.py, the config.yaml keys or the connection points above without asking first.
 - Never read or commit private keys; keys/ is git-ignored.
 - Don't run git commit or git push: we commit and push ourselves.
+- When a step in docs/progress.md is finished, tick its box, add the date and a one-line note, and show us the change.
 - The grade is personal and Doron may ask either of us about any line, so explain the reasoning in plain words and keep the code simple enough to defend.

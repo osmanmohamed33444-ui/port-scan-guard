@@ -1,0 +1,43 @@
+# Progress
+
+Where the project stands, so either of us (or Claude) can pick up the work.
+When a step is finished: tick its box, add the date, and add a one-line note if something is worth knowing.
+Roles: A, detection (Mode 1) = Mohamed Osman. B, defense and control (Modes 2 and 3, dashboard) = Mohammed Egbaria.
+The full plan is docs/work-plan.md. A runs tests T1 to T9, B runs T10 to T18, and we run T19 to T21 together.
+
+## Setup, together
+- [x] Mohamed Osman's lab (2026-11-25): Ubuntu VM 192.168.56.10 (lab network card enp0s8, SSH on 22, lab website on 8080), Kali VM 192.168.56.20 (Nmap 7.99, Scapy 2.7.0), Windows host 192.168.56.1. VirtualBox snapshots: clean-lab, step7-ready.
+- [x] Private GitHub repo with the skeleton (2026-11-25): one empty file per part, config.yaml, models.Incident, tests/test_models.py passing.
+- [x] Claude Code in the Ubuntu VM, with CLAUDE.md, .claude/settings.json and docs/work-plan.md (2026-11-25).
+- [x] Roles chosen (2026-11-25): A = Mohamed Osman, B = Mohammed Egbaria.
+- [ ] Mohammed Egbaria's own lab on his laptop, and his access to the GitHub repo.
+- [ ] Both of us agree on the shared formats (models.Incident and the connection points in CLAUDE.md) before coding.
+
+## A: detection (Mohamed Osman)
+Order from the work plan: record each scan type and build replay first; then capture and tracker; then R1, R2 and R3; then scan types, unmasking and incidents. Until B's parts are ready, incidents are printed to the terminal.
+A presents: scan detection, TRW (Jung, Paxson, Berger and Balakrishnan, 2004), decoys and spoofing.
+- [ ] A1. Recordings: one example of each test T1 to T9 in recordings/, captured with tcpdump on Ubuntu (headers only; one of us runs it with sudo) while Kali scans. Disconnect the NAT adapters for T7. recordings/README.md says what each file contains and the expected result.
+- [ ] A2. replay.py and capture.py: read packets from a recording, or live from enp0s8, and turn each one into the same small record (time, MACs, IPs, ports, TCP flags, direction). Every UDP packet to port 40000 goes to knock_checker.handle_knock(packet).
+- [ ] A3. tracker.py: for each sender, the ports it tried, when, and how each attempt ended (our SYN-ACK = open, our RST = closed, then the sender's RST or ACK).
+- [ ] A4. rules.py: R1, R2 and R3 with every number from config.yaml, plus the Hide-mode signal (port 22 without a recent knock, using modes.current() and knock_checker.recently_knocked(ip), with stand-ins until B's code exists). A unit test for each rule.
+- [ ] A5. Scan-type labels: SYN, CONNECT, NULL, FIN, XMAS, or UNKNOWN when only closed ports were hit.
+- [ ] A6. unmask.py: group packets by MAC, name the real attacker from the ARP table, fill decoy_ips, set spoofed.
+- [ ] A7. alerts.py: one Incident per attacker, repeats merged, severity, confirmed only when confident, an explanation with evidence; publish(incident) every time an incident starts or changes.
+- [ ] A8. Tests T1 to T9, first on the recordings with replay, then live. Measure: detected or missed per rule, false alarms, detection time (seconds and probes), simple counter vs TRW on the slow scan, unmasking accuracy, effect of changing the R1 limits.
+
+## B: defense and control (Mohammed Egbaria)
+Order from the work plan: firewall rules, then Hide (knock client and checker); database and dashboard on fake incidents; the mode switch, then Fight back. Mohammed Egbaria keeps this list up to date.
+- [ ] B1. firewall.py and guard.nft (only firewall.py runs nft; the dashboard is reachable only from admin_ips).
+- [ ] B2. Hide: knock_client.py and knock_checker.py (Ed25519 keys, the four checks, port 22 open to one address for 30 seconds).
+- [ ] B3. db.py and dashboard/, built on fake incidents from tools/fake_incidents.py.
+- [ ] B4. modes.py (the mode switch), then responder.py (Fight back: 10-minute blocks, allowlist, Unblock button).
+- [ ] B5. Tests T10 to T18.
+
+## Together, at the end
+- [ ] Connect the parts in main.py (alerts.publish to db.save_incident and responder.on_incident), and switch B from fake incidents to real ones.
+- [ ] Tests T19 to T21, and the results table.
+- [ ] Documentation (each of us for his own parts), the presentation, a Zoom rehearsal and a backup video.
+
+## Still open
+- Doron's approval of the updated plan, the final submission date and the presentation format.
+- Keep or change the config.yaml defaults: knock port 40000, SSH open for 30 seconds, blocks of 10 minutes.
