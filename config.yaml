@@ -1,6 +1,7 @@
 # Shared settings: change values here, not in the code.
 interface: enp0s8             # Ubuntu's lab network card
 protected_ip: 192.168.56.10
+local_network: 192.168.56.0/24 # our lab network; unmasking ties addresses to cards only inside it
 admin_ips: [192.168.56.1]     # never blocked; the only ones that may open the dashboard
 dashboard_port: 8000
 website_port: 8080
