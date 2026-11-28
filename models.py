@@ -4,7 +4,7 @@ from dataclasses import dataclass, field
 
 @dataclass
 class Incident:
-    id: str                     # set by Role A when the incident starts: uuid4().hex
+    id: str                     # set by Role A when the incident starts: uuid5 of the card and the start time, .hex (a replay gives the same id)
     attacker_ip: str            # the real attacker, after unmasking
     attacker_mac: str           # the network card that sent the packets
     target_ip: str

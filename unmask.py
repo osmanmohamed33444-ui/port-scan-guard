@@ -72,18 +72,24 @@ class Facts:
     def local(self, ip: str) -> bool:
         return ipaddress.ip_address(ip) in self.network
 
-    def update(self, record) -> None:
-        """Called with every record, live or replay, before unmask() looks at the facts."""
+    def update(self, record) -> bool:
+        """Called with every record, live or replay, before unmask() looks at the facts.
+        True when the record taught something new (A7 then checks the unmasking again)."""
         if isinstance(record, ArpRecord):
-            self.add(record.sender_ip, record.sender_mac, ARP)
-        elif isinstance(record, TcpRecord) and record.direction == "out":
-            self.add(record.dst_ip, record.dst_mac, OUR_PACKETS)
+            return self.add(record.sender_ip, record.sender_mac, ARP)
+        if isinstance(record, TcpRecord) and record.direction == "out":
+            return self.add(record.dst_ip, record.dst_mac, OUR_PACKETS)
+        return False
 
-    def add(self, ip: str, mac: str, source: str) -> None:
+    def add(self, ip: str, mac: str, source: str) -> bool:
         if not self.local(ip):
-            return             # outside addresses, and ARP probes, which claim 0.0.0.0
-        self.cards.setdefault(ip, {}).setdefault(mac, set()).add(source)
+            return False       # outside addresses, and ARP probes, which claim 0.0.0.0
+        sources = self.cards.setdefault(ip, {}).setdefault(mac, set())
+        if source in sources:
+            return False
+        sources.add(source)
         self.addresses.setdefault(mac, set()).add(ip)
+        return True
 
     def cards_of(self, ip: str) -> dict[str, set[str]]:
         """Every card this address belongs to, and how we know ("ARP", "our packets")."""

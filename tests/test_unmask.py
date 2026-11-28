@@ -4,7 +4,8 @@ from functools import cache
 import pytest
 
 from capture import ArpRecord, TcpRecord
-from lab import CONFIG, KALI_IP, KALI_MAC, PROTECTED, UBUNTU_MAC, WINDOWS_IP, WINDOWS_MAC, recording
+from lab import (CONFIG, KALI_IP, KALI_MAC, PROTECTED, T7_DECOYS, UBUNTU_MAC, WINDOWS_IP,
+                 WINDOWS_MAC, recording)
 from rules import Rules
 from tracker import Tracker
 from unmask import SPOOFING, Facts, card_senders, unmask
@@ -14,9 +15,6 @@ ALL_RECORDINGS = ["t1_web.pcap", "t2_ssh.pcap", "t3_syn.pcap", "t4_connect.pcap"
                   "t7_decoy.pcap", "t8_spoof.pcap", "t9_repeat.pcap"]
 SCANS = ALL_RECORDINGS[2:]
 LAB = {KALI_MAC: KALI_IP, WINDOWS_MAC: WINDOWS_IP, UBUNTU_MAC: PROTECTED}    # card -> its address
-T7_DECOYS = ("134.7.113.146", "136.194.221.161", "154.230.218.146", "157.157.11.134",
-             "166.239.34.133", "172.90.119.165", "179.176.244.81", "196.139.139.147",
-             "215.54.168.17", "229.124.122.102")
 WINDOWS_SPOOFED = "; spoofed: 192.168.56.1 belongs to card 0a:00:27:00:00:02 (ARP, our packets)"
 # The start of ARP spoofing: Kali's card says "192.168.56.1 (Windows) is at 08:00:27:f6:ba:fa"
 FORGED = ArpRecord(0.0, "reply", KALI_MAC, WINDOWS_IP, PROTECTED)
@@ -206,6 +204,15 @@ def test_arp_and_our_packets_are_facts_probes_are_not():
     assert facts.cards_of(KALI_IP) == {KALI_MAC: {"ARP"}}
     # the probe claims 192.168.56.1 from Kali's card: that is the claim being tested, not a fact
     assert facts.cards_of(WINDOWS_IP) == {WINDOWS_MAC: {"our packets"}}
+
+
+def test_update_says_when_it_learns_something_new():
+    facts = Facts(CONFIG["local_network"])
+    assert facts.update(arp(KALI_IP, KALI_MAC)) is True
+    assert facts.update(arp(KALI_IP, KALI_MAC, op="request")) is False   # the same fact again
+    assert facts.update(ours(KALI_IP, KALI_MAC)) is True                  # the same pair, another source
+    assert facts.update(probe(KALI_IP, KALI_MAC)) is False                # an incoming packet is never a fact
+    assert facts.update(arp("8.8.8.8", KALI_MAC)) is False                # nor an outside address
 
 
 def test_arp_probes_and_outside_addresses_give_no_facts():
