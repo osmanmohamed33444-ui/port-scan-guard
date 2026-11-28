@@ -349,6 +349,22 @@ def test_live_runs_the_chain_and_finishes_at_ctrl_c(monkeypatch):
     assert [i.ports_tried for i in published] == [5, 10, 15, 1000]    # the last one comes from finish()
 
 
+def test_live_prints_how_late_each_incident_was_shown(monkeypatch, capsys):
+    records = [ARP_KALI, *closed([1, 2, 3, 4])]           # R3 fires at the 4th answer: packet time 0.875
+    records += closed(range(5, 10), start=1.0)             # only counts grow: held back to the end of the run
+
+    def fake_run_live(handle_record, *args, **kwargs):
+        for record in records:
+            handle_record(record)
+
+    monkeypatch.setattr(capture, "run_live", fake_run_live)
+    main.live(CONFIG, clock=lambda: 1.125)
+    lines = capsys.readouterr().out.splitlines()
+    assert [line.startswith("incident ") for line in lines] == [True, False, False] * 2
+    assert lines[2::3] == ["  shown 0.25 s after the packet that triggered it",
+                           "  shown at the end of the run (Ctrl+C), not after a packet"]
+
+
 def test_live_without_root_says_so(monkeypatch):
     def no_root(*args, **kwargs):
         raise PermissionError

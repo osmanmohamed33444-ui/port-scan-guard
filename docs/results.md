@@ -1,0 +1,237 @@
+# Results (A8): detection on the recordings, and live
+
+What Role A's detector found in tests T1 to T9 of the work plan (docs/work-plan.md), for the report and the presentation.
+
+- The part between the two comment lines below is written by `python -m tools.measure` (from the repo root, no root needed, about 2 minutes). Rerun it after any change to the detection code instead of editing it by hand.
+- "replay" rows come from the recordings in recordings/ (made on 2026-11-26; recordings/README.md says what each one holds). "live" rows come from the same tests run live and recorded into recordings/live/ (see "Live runs").
+- Everything outside those two lines is written by hand: the live notes and the limits.
+
+<!-- written by python -m tools.measure: don't edit by hand, rerun it -->
+
+## Settings
+
+Watch mode, no knocks, config.yaml as it is: r1.min_ports 15, r1.window_seconds 10, trw.factor 4, trw.scanner_threshold 99, trw.normal_threshold 0.01, alerts.update_seconds 10.
+
+## How each number is measured
+
+- **Probe**: an attempt (SYN, NULL, FIN or Xmas to the protected machine), repeats included, counted
+  over every address behind the attacker's network card (in T7 all 11 addresses).
+- **The scan's first probe**: the incident's first_seen, the card's first attempt.
+- **Seconds**: the packet time of the record after which the incident was published, minus first_seen.
+  This is packet time, not the time the alert appeared on screen: live, main.py prints that delay with
+  each incident (see "Live runs").
+- **When a rule fired**: the first publish of the incident that lists it. A change in the rules is
+  published at once, so that is the exact record.
+- **First alert**: the incident's first publish. **Confirmed**: its first publish with confirmed=True,
+  the earliest moment Fight back may block.
+- **Innocent blamed**: any publish, not only the last, that names an address other than the real
+  attacker's (192.168.56.20). Decoys are checked against the addresses the attacker's card claimed, counted
+  straight from the packets.
+- **False alarm**: any incident in T1 or T2, and in the scan tests any incident for another card (every
+  file also holds the operator's own SSH session).
+- **replay** rows come from the recordings in recordings/, **live** rows from recordings/live/:
+  "not run yet" until that file exists.
+
+## 1. Detected or missed, per rule
+
+"probe N, X": the rule first fired once the attacker's card had sent N probes, X after its first probe. "–": it never fired. For T1 and T2, in brackets, how close normal traffic came: R1's highest count of different ports in one window, and R3's highest score.
+
+| Test | Run | Expected | R1 fast | R2 stealth | R3 TRW | Incidents (publishes) | Result |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| T1 web | replay | No scan alert | – (at most 1 port in 10 s) | – | – (score 0.25) | 0 | as expected |
+|  | live |  | not run yet |  |  |  |  |
+| T2 SSH | replay | No scan alert | – (at most 1 port in 10 s) | – | – (score 0.25) | 0 | as expected |
+|  | live |  | not run yet |  |  |  |  |
+| T3 SYN | replay | R1 + R3 alert, labeled SYN scan | probe 15, 13.9 ms | – | probe 5, 2.99 ms | 1 (4) | as expected |
+|  | live |  | not run yet |  |  |  |  |
+| T4 connect | replay | R1 + R3 alert, labeled full-connection scan | probe 15, 16.7 ms | – | probe 4, 3.03 ms | 1 (4) | as expected |
+|  | live |  | not run yet |  |  |  |  |
+| T5 NULL | replay | R2 alert, labeled NULL | probe 15, 18 ms | probe 1, 0 ms | probe 5, 3.74 ms | 1 (4) | as expected (R1 and R3 also fired) |
+|  | live |  | not run yet |  |  |  |  |
+| T5 FIN | replay | R2 alert, labeled FIN | probe 15, 14.1 ms | probe 1, 0 ms | probe 6, 3.47 ms | 1 (4) | as expected (R1 and R3 also fired) |
+|  | live |  | not run yet |  |  |  |  |
+| T5 Xmas | replay | R2 alert, labeled Xmas | probe 15, 40.1 ms | probe 1, 0 ms | probe 5, 14.1 ms | 1 (4) | as expected (R1 and R3 also fired) |
+|  | live |  | not run yet |  |  |  |  |
+| T6 slow | replay | R1 misses it, R3 catches it | – | – | probe 8, 105 s | 1 (17) | as expected |
+|  | live |  | not run yet |  |  |  |  |
+| T7 decoy | replay | One incident naming the real attacker; decoys listed, not blamed | probe 155 (15 ports), 173 ms (for 11 addresses) | – | probe 35 (4 ports), 38.8 ms | 1 (4) | as expected |
+|  | live |  | not run yet |  |  |  |  |
+| T8 spoofed | replay | Flagged as spoofed; that machine is not blamed | probe 15, 62.1 ms | – | probe 4, 10.7 ms | 1 (3) | as expected |
+|  | live |  | not run yet |  |  |  |  |
+| T9 repeated | replay | One merged incident, not dozens of alerts | probe 15, 15.4 ms | – | probe 4, 2.16 ms | 1 (5) | as expected |
+|  | live |  | not run yet |  |  |  |  |
+
+## 2. Detection speed
+
+First alert: the incident's first publish, with its rules and severity then. Confirmed: its first publish with confirmed=True. Whole scan: every probe of the attacker's card, from the first to the last.
+
+| Test | Run | First alert | Confirmed | Whole scan |
+| --- | --- | --- | --- | --- |
+| T3 SYN | replay | probe 5, 2.99 ms: R3 (high) | the same | 1000 probes in 1.4 s |
+|  | live | not run yet |  |  |
+| T4 connect | replay | probe 4, 3.03 ms: R3 (high) | the same | 1000 probes in 1.23 s |
+|  | live | not run yet |  |  |
+| T5 NULL | replay | probe 1, 0 ms: R2 (medium) | probe 5, 3.74 ms: R2 + R3 | 1001 probes (1000 ports) in 2.36 s |
+|  | live | not run yet |  |  |
+| T5 FIN | replay | probe 1, 0 ms: R2 (medium) | probe 6, 3.47 ms: R2 + R3 | 1001 probes (1000 ports) in 2.34 s |
+|  | live | not run yet |  |  |
+| T5 Xmas | replay | probe 1, 0 ms: R2 (medium) | probe 5, 14.1 ms: R2 + R3 | 1001 probes (1000 ports) in 2.27 s |
+|  | live | not run yet |  |  |
+| T6 slow | replay | probe 8, 105 s: R3 (high) | the same | 24 probes (22 ports) in 345 s |
+|  | live | not run yet |  |  |
+| T7 decoy | replay | probe 35 (4 ports), 38.8 ms: R3 (high) | the same | 11000 probes (1000 ports) in 8.83 s |
+|  | live | not run yet |  |  |
+| T8 spoofed | replay | probe 4, 10.7 ms: R3 (high) | the same | 30 probes in 125 ms |
+|  | live | not run yet |  |  |
+| T9 repeated | replay | probe 4, 2.16 ms: R3 (high) | the same | 4000 probes (1000 ports) in 14.4 s |
+|  | live | not run yet |  |  |
+
+## 3. Scan type and unmasking
+
+Scan type: the label at the first alert, and each later label from the probe it appeared. Attacker named: every address the incident named, in order. Decoys: how many of the other addresses the attacker's card claimed are in decoy_ips. Innocent blamed: any address named by any publish other than the real attacker's.
+
+| Test | Run | Expected type | Scan type | Attacker named | Decoys | Spoofed | Innocent blamed |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| T3 SYN | replay | SYN | UNKNOWN at the first alert, then SYN from probe 10 (9.99 ms) | 192.168.56.20 in all 4 publishes | none claimed | no | none |
+|  | live |  | not run yet |  |  |  |  |
+| T4 connect | replay | CONNECT | UNKNOWN at the first alert, then CONNECT from probe 28 (35.4 ms) | 192.168.56.20 in all 4 publishes | none claimed | no | none |
+|  | live |  | not run yet |  |  |  |  |
+| T5 NULL | replay | NULL | NULL in every publish | 192.168.56.20 in all 4 publishes | none claimed | no | none |
+|  | live |  | not run yet |  |  |  |  |
+| T5 FIN | replay | FIN | FIN in every publish | 192.168.56.20 in all 4 publishes | none claimed | no | none |
+|  | live |  | not run yet |  |  |  |  |
+| T5 Xmas | replay | XMAS | XMAS in every publish | 192.168.56.20 in all 4 publishes | none claimed | no | none |
+|  | live |  | not run yet |  |  |  |  |
+| T6 slow | replay | SYN | SYN in every publish | 192.168.56.20 in all 17 publishes | none claimed | no | none |
+|  | live |  | not run yet |  |  |  |  |
+| T7 decoy | replay | SYN | UNKNOWN at the first alert, then SYN from probe 135 (159 ms) | 192.168.56.20 in all 4 publishes | 10 of 10 listed | no | none |
+|  | live |  | not run yet |  |  |  |  |
+| T8 spoofed | replay | UNKNOWN | UNKNOWN in every publish | 192.168.56.20 in all 3 publishes | 1 of 1 listed (192.168.56.1) | yes | none |
+|  | live |  | not run yet |  |  |  |  |
+| T9 repeated | replay | SYN | UNKNOWN at the first alert, then SYN from probe 18 (18.2 ms) | 192.168.56.20 in all 5 publishes | none claimed | no | none |
+|  | live |  | not run yet |  |  |  |  |
+
+## 4. T6: simple counter (R1) vs TRW (R3)
+
+The same slow scan through both rules. R1's count and R3's score are read from the rules' own state after each record.
+
+|  | R1, simple counter | R3, TRW |
+| --- | --- | --- |
+| What it counts | different ports in the last 10 s | a score: ×4 for each closed port, ÷4 for each open one (first tries only) |
+| Fires at | 15 ports | score 99 |
+| replay: highest value | 1 port | 256 |
+| replay: result | missed | fired at probe 8, 105 s |
+| live: result | not run yet |  |
+| With a longer window (replay) | from window_seconds 211 on: fired at probe 16 (15 ports), 225 s | – |
+
+### T6 replay, probe by probe
+
+| Probe | Seconds | Port | Our answer | R1: ports in the last 10 s | R3 score |
+| --- | --- | --- | --- | --- | --- |
+| 1 | 0.0 | 21 | closed | 1 | 4 |
+| 2 | 15.0 | 25 | closed | 1 | 16 |
+| 3 | 30.0 | 23 | closed | 1 | 64 |
+| 4 | 45.0 | 8080 | open | 1 | 16 |
+| 5 | 60.1 | 22 | open | 1 | 4 |
+| 6 | 75.1 | 40 | closed | 1 | 16 |
+| 7 | 90.1 | 33 | closed | 1 | 64 |
+| 8 | 105.1 | 28 | closed | 1 | 256: scanner, final |
+| 9 | 120.1 | 31 | closed | 1 | decided |
+| 10 | 135.1 | 37 | closed | 1 | decided |
+| 11 | 150.1 | 21 | repeat | 1 | decided |
+| 12 | 165.1 | 32 | closed | 1 | decided |
+| 13 | 180.2 | 38 | closed | 1 | decided |
+| 14 | 195.2 | 30 | closed | 1 | decided |
+| 15 | 210.2 | 29 | closed | 1 | decided |
+| 16 | 225.2 | 26 | closed | 1 | decided |
+| 17 | 240.2 | 20 | closed | 1 | decided |
+| 18 | 255.2 | 36 | closed | 1 | decided |
+| 19 | 270.2 | 24 | closed | 1 | decided |
+| 20 | 285.2 | 35 | closed | 1 | decided |
+| 21 | 300.3 | 34 | closed | 1 | decided |
+| 22 | 315.3 | 21 | repeat | 1 | decided |
+| 23 | 330.3 | 27 | closed | 1 | decided |
+| 24 | 345.3 | 39 | closed | 1 | decided |
+
+### T6 live, probe by probe
+
+not run yet
+
+## 5. Changing the R1 limits
+
+One value at a time, in a deep copy of the config in memory (config.yaml is only read), with every recording through the whole chain. A cell is the probe after which R1 first fired, and the time since the first probe; "missed": R1 never fired. The last column lists the tests whose first alert or confirmation came at another probe than now (probe now → with this value).
+
+### min_ports, with window_seconds 10 as now
+
+| min_ports | T3 SYN | T4 connect | T5 NULL | T5 FIN | T5 Xmas | T6 slow | T7 decoy | T8 spoofed | T9 repeated | False alarms (T1, T2) | First alert or confirmed moved |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 1 | 1, 0 ms | 1, 0 ms | 1, 0 ms | 1, 0 ms | 1, 0 ms | 1, 0 ms | 1, 0 ms | 1, 0 ms | 1, 0 ms | T1 web: 1 incident, T2 SSH: 1 incident | first alert: T3 SYN 5→1, T4 connect 4→1, T6 slow 8→1, T7 decoy 35→1, T8 spoofed 4→1, T9 repeated 4→1; confirmed: T5 NULL 5→1, T5 FIN 6→1, T5 Xmas 5→1 |
+| 2 | 2, 0.001 ms | 2, 0.001 ms | 2, 0.001 ms | 2, 0.001 ms | 2, 0.001 ms | missed | 12, 16.8 ms | 2, 3.27 ms | 2, 0.001 ms | none | first alert: T3 SYN 5→2, T4 connect 4→2, T7 decoy 35→12, T8 spoofed 4→2, T9 repeated 4→2; confirmed: T5 NULL 5→2, T5 FIN 6→2, T5 Xmas 5→2 |
+| 5 | 5, 2.96 ms | 5, 4.31 ms | 5, 3.72 ms | 5, 3.45 ms | 5, 14.1 ms | missed | 45, 46.2 ms | 5, 14.5 ms | 5, 4.08 ms | none | confirmed: T5 FIN 6→5 |
+| 10 | 10, 7.26 ms | 10, 10.9 ms | 10, 7.73 ms | 10, 8.53 ms | 10, 28.6 ms | missed | 100, 120 ms | 10, 36.5 ms | 10, 8.05 ms | none | no |
+| 15 (now) | 15, 13.9 ms | 15, 16.7 ms | 15, 18 ms | 15, 14.1 ms | 15, 40.1 ms | missed | 155, 173 ms | 15, 62.1 ms | 15, 15.4 ms | none | no |
+| 30 | 30, 28.2 ms | 30, 37.9 ms | 30, 45.9 ms | 30, 36.1 ms | 30, 63.2 ms | missed | 320, 300 ms | 30, 125 ms | 30, 31.1 ms | none | no |
+| 31 | 31, 31.2 ms | 31, 37.9 ms | 31, 45.9 ms | 31, 44 ms | 31, 63.2 ms | missed | 331, 308 ms | missed | 31, 32.4 ms | none | no |
+| 100 | 100, 106 ms | 100, 116 ms | 101, 1.18 s | 101, 1.17 s | 101, 1.16 s | missed | 1090, 871 ms | missed | 100, 109 ms | none | no |
+| 1000 | 1000, 1.4 s | 1000, 1.23 s | 1001, 2.36 s | 1001, 2.34 s | 1001, 2.27 s | missed | 10990, 8.82 s | missed | 1000, 1.3 s | none | no |
+
+### window_seconds, with min_ports 15 as now
+
+| window_seconds | T3 SYN | T4 connect | T5 NULL | T5 FIN | T5 Xmas | T6 slow | T7 decoy | T8 spoofed | T9 repeated | False alarms (T1, T2) | First alert or confirmed moved |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 0.01 | missed | 285, 338 ms | 332, 1.47 s | missed | missed | missed | missed | missed | missed | none | no |
+| 0.05 | 15, 13.9 ms | 15, 16.7 ms | 15, 18 ms | 15, 14.1 ms | 15, 40.1 ms | missed | missed | missed | 15, 15.4 ms | none | no |
+| 0.1 | 15, 13.9 ms | 15, 16.7 ms | 15, 18 ms | 15, 14.1 ms | 15, 40.1 ms | missed | missed | 15, 62.1 ms | 15, 15.4 ms | none | no |
+| 0.2 | 15, 13.9 ms | 15, 16.7 ms | 15, 18 ms | 15, 14.1 ms | 15, 40.1 ms | missed | 155, 173 ms | 15, 62.1 ms | 15, 15.4 ms | none | no |
+| 1 | 15, 13.9 ms | 15, 16.7 ms | 15, 18 ms | 15, 14.1 ms | 15, 40.1 ms | missed | 155, 173 ms | 15, 62.1 ms | 15, 15.4 ms | none | no |
+| 10 (now) | 15, 13.9 ms | 15, 16.7 ms | 15, 18 ms | 15, 14.1 ms | 15, 40.1 ms | missed | 155, 173 ms | 15, 62.1 ms | 15, 15.4 ms | none | no |
+| 60 | 15, 13.9 ms | 15, 16.7 ms | 15, 18 ms | 15, 14.1 ms | 15, 40.1 ms | missed | 155, 173 ms | 15, 62.1 ms | 15, 15.4 ms | none | no |
+| 210 | 15, 13.9 ms | 15, 16.7 ms | 15, 18 ms | 15, 14.1 ms | 15, 40.1 ms | missed | 155, 173 ms | 15, 62.1 ms | 15, 15.4 ms | none | no |
+| 211 | 15, 13.9 ms | 15, 16.7 ms | 15, 18 ms | 15, 14.1 ms | 15, 40.1 ms | 16, 225 s | 155, 173 ms | 15, 62.1 ms | 15, 15.4 ms | none | no |
+| 600 | 15, 13.9 ms | 15, 16.7 ms | 15, 18 ms | 15, 14.1 ms | 15, 40.1 ms | 16, 225 s | 155, 173 ms | 15, 62.1 ms | 15, 15.4 ms | none | no |
+
+<!-- end of what python -m tools.measure writes -->
+
+## Live runs
+
+Each live test is a recorded test run again with Kali while the program runs live. The human runs these commands, because they need sudo:
+
+1. Once: `mkdir -p recordings/live`
+2. Terminal 1 on Ubuntu, the A1 command with the test's file name from recordings/, for example: `sudo tcpdump -i enp0s8 -s 96 -Z $USER -w recordings/live/t3_syn.pcap tcp or arp`
+3. Terminal 2: a fresh `sudo .venv/bin/python main.py` for every test, because nothing resets during a run.
+4. Run the test as recordings/README.md describes it, from Kali (from Windows for T2). For T7, unplug the NAT adapters first.
+5. Ctrl+C in terminal 2, then in terminal 1, and copy the numbers below from main.py's output.
+6. When all are done: `python -m tools.measure` fills in the live rows above from recordings/live/.
+
+What only a live run shows, copied by hand from main.py's output:
+- **Kernel drops**: the "dropped" count in the "stopped:" line that main.py prints at Ctrl+C.
+- **First alert shown after**: the "shown ... after the packet that triggered it" line under the first incident main.py prints.
+- **Confirmed shown after**: the same line under the first incident that says "confirmed" (often the same incident).
+- **Same as the live rows**: whether main.py printed the same rules, scan type, attacker and decoys as the live rows above give for its recording. With 0 kernel drops they must be the same.
+
+| Test | Date | Kernel drops | First alert shown after | Confirmed shown after | Same as the live rows | Notes |
+|---|---|---|---|---|---|---|
+| T1 web | | | | | | |
+| T2 SSH | | | | | | |
+| T3 SYN | | | | | | |
+| T4 connect | | | | | | |
+| T5 NULL | | | | | | |
+| T5 FIN | | | | | | |
+| T5 Xmas | | | | | | |
+| T6 slow | | | | | | |
+| T7 decoy | | | | | | |
+| T8 spoofed | | | | | | |
+| T9 repeated | | | | | | |
+
+For T1 and T2 the two alert columns stay empty unless there is a false alarm.
+
+## What our recordings can't show
+
+1. **When an alert appears on screen.** All times above are packet times: the moment the evidence was complete in the traffic. Live, Scapy decodes about 400 to 500 packets a second here (A2), so an alert appears later. At that rate, working through T7's 12,000 packets would take about half a minute (an estimate, not a measurement). main.py now prints this delay with each live incident (see "Live runs"). How long Fight back takes to block is Role B's T15 and T16.
+2. **Lost packets.** A recording is complete. Only a live run can lose packets, and main.py's "stopped:" line counts them.
+3. **One run per test.** nmap shuffles the port order, so the probe where R3 decides changes from run to run. From the rule itself (worked out, not measured): R3 says "scanner" once it has seen 4 more closed than open first tries (4^4 = 256 reaches 99, 4^3 = 64 does not). With only port 22 open in ports 1 to 1000, that takes 4 to 6 ports. With 22 and 8080 open, as in T6, it takes 4 to 8. Our T6 recording happened to have the slowest order (both open ports came before the decision), so R3 needed 8 probes and 105 s instead of the work plan's "roughly one minute".
+4. **Thin normal traffic.** T1 and T2 touch one port each, so only min_ports 1 makes them raise an alarm, and the false-alarm cost of lower R1 limits or a longer window can't be measured. Neither has a normal user who tries 4 different closed ports, which R3 would call a scanner and confirm. Our result is "no false alarm in two simple cases", not a false-alarm rate.
+5. **No scan that only R1 catches.** In every recording R3 fires before R1: after 4 to 8 ports, where R1 needs 15. R1's own case, a scan of mostly open or unanswered ports, is tested only with hand-made records (tests/test_alerts.py).
+6. **Unmasking was recorded once for each case.** T7's ten decoys all lie outside 192.168.56.0/24, and T8 is 30 Scapy probes that claim one address. Decoys inside the lab network and forged ARP are tested only with hand-made records (tests/test_unmask.py). A faked MAC and nmap's idle scan were not recorded at all.
+7. **Watch mode only.** The recordings hold no knocks (tcpdump's filter was "tcp or arp"), so a Hide-mode replay can only mean "nobody knocked". Hide and Fight back are Role B's live tests, T10 to T18.
+8. **One test per file, from a fresh start.** Several tests in one long run aren't measured: nothing resets during a run (A4), which is also why each live test starts a fresh main.py. T6 covers 22 ports in 6 minutes, not the 4-hour scan of 1000 ports. R3's decision doesn't depend on the length of the scan, only on its first ports.
