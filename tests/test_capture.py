@@ -2,34 +2,23 @@
 import socket
 import struct
 from collections import Counter
-from functools import cache
 
 from scapy.all import ARP, IP, TCP, UDP, Ether, wrpcap
 
 import capture
 import knock_checker
-from capture import ArpRecord, TcpRecord, kernel_stats, live_filter, load_config, parse
+from capture import ArpRecord, TcpRecord, kernel_stats, live_filter, parse
+from lab import (KALI_IP, KALI_MAC, KNOCK_PORT, PROTECTED, UBUNTU_MAC, WINDOWS_IP,
+                 WINDOWS_MAC, recording)
 from replay import read_records
-
-CONFIG = load_config()
-PROTECTED = CONFIG["protected_ip"]
-KNOCK_PORT = CONFIG["knock"]["udp_port"]
-KALI_IP, KALI_MAC = "192.168.56.20", "08:00:27:f6:ba:fa"
-WINDOWS_IP, WINDOWS_MAC = "192.168.56.1", "0a:00:27:00:00:02"
-UBUNTU_MAC = "08:00:27:ef:31:a9"
 
 
 def no_knock(packet):
     raise AssertionError("no knock expected here")
 
 
-@cache
-def records(name):
-    return tuple(read_records(f"recordings/{name}", PROTECTED, KNOCK_PORT))
-
-
 def tcp(name):
-    return [r for r in records(name) if isinstance(r, TcpRecord)]
+    return [r for r in recording(name) if isinstance(r, TcpRecord)]
 
 
 # --- recordings ---
@@ -67,7 +56,7 @@ def test_t7_decoys_share_kali_mac():
 
 
 def test_t8_spoof_macs_and_arp():
-    rs = records("t8_spoof.pcap")
+    rs = recording("t8_spoof.pcap")
     spoofed = [r for r in rs if isinstance(r, TcpRecord) and r.direction == "in" and r.sport == 40123]
     assert len(spoofed) == 30
     assert {(r.src_ip, r.src_mac) for r in spoofed} == {(WINDOWS_IP, KALI_MAC)}

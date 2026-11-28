@@ -1,1 +1,174 @@
-"""Follows each port: open or closed, and how the contact ended. Role A."""
+"""Follows each port: open or closed, and how the contact ended. Role A.
+
+For each sender it keeps the ports it tried, when, and how each attempt ended:
+our SYN-ACK means open, our RST means closed, and after our SYN-ACK the
+sender's first reply (RST or ACK) is its reaction, which tells SYN and
+full-connection scans apart (A5).
+
+A sender is the pair (claimed address, source MAC). A spoofed scan claiming
+the admin's address therefore never mixes with the admin's own connections.
+Who really sent the packets is decided later by unmasking (A6).
+
+update(record) returns an Event for the rules (A4), or None:
+- "attempt": a packet that starts a new contact (SYN, NULL, FIN or Xmas).
+  probe is the kind of this attempt; first_try is True the first time this
+  sender tries this port.
+- "answer": our first answer for a port, open or closed. It comes once per
+  port, so TRW (R3) counts only the first try at each port.
+- "reaction": the sender's first reply after our SYN-ACK, RST or ACK.
+
+Usage: python tracker.py recordings/t3_syn.pcap   (prints one line per sender)
+"""
+import sys
+from dataclasses import dataclass, field
+
+from capture import TcpRecord, load_config
+from replay import read_records
+
+TCP_FLAGS = "FSRPAU"   # the flags that matter here; ECN letters (E, C) are ignored
+
+
+def probe_kind(flags: str) -> str | None:
+    """The kind of a packet that starts a new contact, or None for any other packet.
+
+    A packet with only FIN (or FIN+PSH+URG, or no flags) can't be part of a normal
+    connection: every packet in a connection after the first carries ACK.
+    """
+    main = {flag for flag in flags if flag in TCP_FLAGS}
+    if "S" in main and "A" not in main:
+        return "SYN"
+    if not main:
+        return "NULL"
+    if main == {"F"}:
+        return "FIN"
+    if main == {"F", "P", "U"}:
+        return "XMAS"
+    return None
+
+
+@dataclass
+class PortState:
+    port: int
+    first_seen: float              # time of the first attempt
+    last_seen: float               # time of the latest attempt
+    probe: str                     # kind of the first attempt: "SYN", "NULL", "FIN" or "XMAS"
+    tries: int = 1
+    result: str | None = None      # our first answer: "open" or "closed"; None while unanswered
+    reaction: str | None = None    # the sender's first reply after our SYN-ACK: "RST" or "ACK"
+
+
+@dataclass
+class Sender:
+    ip: str                        # the address the packets claim
+    mac: str                       # the network card they came from
+    first_seen: float
+    last_seen: float               # time of the latest attempt
+    ports: dict[int, PortState] = field(default_factory=dict)
+    reply_macs: set[str] = field(default_factory=set)   # where our replies went (spoofing shows here)
+
+
+@dataclass(frozen=True)
+class Event:
+    kind: str                      # "attempt", "answer" or "reaction"
+    time: float
+    sender: Sender
+    port: PortState
+    first_try: bool = False        # attempts only: True the first time this sender tries this port
+    probe: str | None = None       # attempts only: the kind of THIS attempt (PortState.probe is the first)
+
+
+class Tracker:
+    def __init__(self):
+        self.senders: dict[tuple[str, str], Sender] = {}     # (ip, mac) -> Sender
+        # A connection is (sender ip, sender port, our port); it points to the attempt that opened it.
+        self._connections: dict[tuple[str, int, int], tuple[Sender, PortState]] = {}
+        self._syn_acked: set[tuple[str, int, int]] = set()   # connections we answered with SYN-ACK
+
+    def update(self, record) -> Event | None:
+        if not isinstance(record, TcpRecord):
+            return None          # ARP records are for unmasking (A6)
+        if record.direction == "in":
+            return self._incoming(record)
+        return self._outgoing(record)
+
+    def _incoming(self, r: TcpRecord) -> Event | None:
+        connection = (r.src_ip, r.sport, r.dport)
+        kind = probe_kind(r.flags)
+        if kind is not None:
+            return self._attempt(r, connection, kind)
+
+        # Any other packet belongs to a connection. We only want the sender's
+        # first reaction to our SYN-ACK, from the same pair that sent the attempt.
+        found = self._connections.get(connection)
+        if found is None or connection not in self._syn_acked:
+            return None          # e.g. the operator's SSH session, open before we started
+        sender, port = found
+        if sender.mac != r.src_mac or port.reaction is not None:
+            return None          # a later packet: the reaction is already known
+        port.reaction = "RST" if "R" in r.flags else "ACK" if "A" in r.flags else None
+        if port.reaction is None:
+            return None
+        return Event("reaction", r.time, sender, port)
+
+    def _attempt(self, r: TcpRecord, connection, kind: str) -> Event:
+        sender = self.senders.get((r.src_ip, r.src_mac))
+        if sender is None:
+            sender = Sender(r.src_ip, r.src_mac, r.time, r.time)
+            self.senders[(r.src_ip, r.src_mac)] = sender
+        sender.last_seen = r.time
+        port = sender.ports.get(r.dport)
+        first_try = port is None
+        if first_try:
+            port = PortState(r.dport, r.time, r.time, kind)
+            sender.ports[r.dport] = port
+        else:
+            port.tries += 1
+            port.last_seen = r.time
+        self._connections[connection] = (sender, port)
+        return Event("attempt", r.time, sender, port, first_try, kind)
+
+    def _outgoing(self, r: TcpRecord) -> Event | None:
+        # Our replies are matched by address and ports only: in a spoofed scan
+        # they go to the real owner of the address, a different MAC.
+        connection = (r.dst_ip, r.dport, r.sport)
+        found = self._connections.get(connection)
+        if found is None:
+            return None          # not an answer to any attempt we saw
+        sender, port = found
+        sender.reply_macs.add(r.dst_mac)
+        if "S" in r.flags and "A" in r.flags:
+            answer = "open"
+            self._syn_acked.add(connection)
+        elif "R" in r.flags:
+            answer = "closed"
+        else:
+            return None          # data inside a connection
+        if port.result is not None:
+            return None          # a retransmission, or an answer to a repeat
+        port.result = answer
+        return Event("answer", r.time, sender, port)
+
+
+def summary(tracker: Tracker) -> list[str]:
+    """One line per sender, in the order they first appeared."""
+    lines = []
+    for s in tracker.senders.values():
+        results = [p.result for p in s.ports.values()]
+        open_ports = ", ".join(f"{p.port} ({p.reaction or 'no reaction'})"
+                               for p in s.ports.values() if p.result == "open")
+        lines.append(
+            f"{s.ip} mac {s.mac}: {len(s.ports)} ports, {results.count('closed')} closed, "
+            f"{results.count(None)} unanswered, open: {open_ports or 'none'}; "
+            f"replies went to {', '.join(sorted(s.reply_macs)) or 'nobody'}")
+    return lines
+
+
+if __name__ == "__main__":
+    if len(sys.argv) != 2:
+        raise SystemExit("usage: python tracker.py <file.pcap>")
+    config = load_config()
+    tracker = Tracker()
+    for record in read_records(sys.argv[1], config["protected_ip"], config["knock"]["udp_port"]):
+        tracker.update(record)
+    for line in summary(tracker):
+        print(line)
