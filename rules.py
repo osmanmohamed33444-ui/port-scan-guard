@@ -20,6 +20,13 @@ every rule that fired, for A7's explanation.
   SSH port without a recent knock. Fires once per sender; later tries only
   raise the count.
 
+Scan type (A5): scan_type(senders) gives an incident's label, "SYN",
+"CONNECT", "NULL", "FIN", "XMAS" or "UNKNOWN", with a text saying why. It is
+not a rule (it never raises an alert) and it keeps nothing: it reads the
+tracker's current state, so it is worked out again whenever it is needed. A
+label can change while a scan goes on: in T4 and T9 it is still UNKNOWN when
+R1 and R3 fire, because port 22 comes later.
+
 Each rule keeps its state per tracker sender, the pair (claimed address, MAC).
 
 Nothing resets during a run: the tracker keeps each port's first answer, and
@@ -287,6 +294,100 @@ class Rules:
                 for line in rule.evidence(sender)]
 
 
+# --- scan type (A5) ---
+
+KINDS = ("NULL", "FIN", "XMAS", "SYN")   # on a tie in ports the earlier kind wins: stealth before SYN
+
+
+def ports_text(ports) -> str:
+    """"port 22" or "ports 22, 8080": up to EXAMPLES ports, in order."""
+    ports = sorted(ports)
+    return ("port " if len(ports) == 1 else "ports ") + ", ".join(map(str, ports[:EXAMPLES]))
+
+
+def probes_text(kind: str, count: int) -> str:
+    what = "SYN probes" if kind == "SYN" else f"probes with {STEALTH[kind]}"
+    return f"{what} to {count} port{'s' if count != 1 else ''}"
+
+
+def scan_type(senders: list[Sender]) -> tuple[str, str]:
+    """(label, text) for the tracker senders of one incident: one sender today;
+    A6 will pass every sender behind one network card. Decoys get no answers,
+    so they never change the label.
+
+    1. The kind of probe that went to the most ports, counting each attempt's
+       own kind (Sender.probes). On a tie a stealth kind wins: its flags prove
+       a scan, while a SYN can be a normal visit. One odd probe (nmap -O adds
+       a NULL and an Xmas probe) doesn't relabel a 1000-port SYN scan.
+    2. NULL, FIN or XMAS: the flags alone decide, on open and closed ports.
+    3. SYN: syn_type() decides from the reactions on open ports.
+    """
+    tried = {kind: set().union(*(s.probes.get(kind, ()) for s in senders)) for kind in KINDS}
+    kind = max(KINDS, key=lambda k: len(tried[k]))      # max keeps the first of equal kinds
+    others = [probes_text(k, len(tried[k])) for k in KINDS if k != kind and tried[k]]
+    also = f"; also {', '.join(others)}" if others else ""
+    if kind != "SYN":
+        return kind, f"{kind}: {probes_text(kind, len(tried[kind]))}{also}"
+    label, why = syn_type(senders)
+    return label, f"{label}: {why}{also}"
+
+
+def syn_type(senders: list[Sender]) -> tuple[str, str]:
+    """SYN, CONNECT or UNKNOWN, from how the senders went on after our SYN-ACKs.
+
+    A half-open probe makes it SYN, otherwise a full-connection probe makes it
+    CONNECT. Half-open wins because normal software also opens a connection and
+    closes it unused now and then, but hardly ever answers our SYN-ACK with
+    RST. Normal connections (with data) are no scan evidence. Otherwise it is
+    UNKNOWN, and the text gives the reason that stops the decision now, in this
+    order: an open port still waiting for the sender's reaction (or our SYN-ACK
+    went to another card), only normal connections, only closed ports, no
+    answer from us at all.
+    """
+    reacted = {"half-open": set(), "full-connection": set(), "normal": set()}   # -> open ports
+    waiting, other_macs, closed = set(), set(), False
+    for s in senders:
+        for p in s.ports.values():
+            if p.result == "closed":
+                closed = True
+            elif p.result == "open":
+                for reaction in p.reactions:
+                    reacted[reaction].add(p.port)
+                if not p.reactions:
+                    waiting.add(p.port)
+                    other_macs |= s.reply_macs - {s.mac}
+    if reacted["half-open"]:
+        why = (f"on open {ports_text(reacted['half-open'])} the sender answered our SYN-ACK "
+               f"with RST (half-open scan)")
+        if reacted["full-connection"]:
+            why += (f"; on {ports_text(reacted['full-connection'])} it also completed a "
+                    f"connection and closed it without sending data")
+        return "SYN", why
+    if reacted["full-connection"]:
+        return "CONNECT", (f"on open {ports_text(reacted['full-connection'])} the sender completed "
+                           f"the connection with ACK, then closed it without sending data "
+                           f"(full-connection scan)")
+    if waiting and other_macs:
+        return "UNKNOWN", (f"our SYN-ACK on open {ports_text(waiting)} went to a different network "
+                           f"card ({', '.join(sorted(other_macs))}) from the one that sent the "
+                           f"probes, so the scanner's reaction was never seen")
+    if waiting:
+        return "UNKNOWN", (f"after our SYN-ACK on open {ports_text(waiting)} the sender has not yet "
+                           f"sent a RST, a close or data, so a SYN scan and a full-connection scan "
+                           f"can't be told apart")
+    if reacted["normal"]:
+        why = (f"the sender only made normal connections on open {ports_text(reacted['normal'])} "
+               f"(it sent data), which are no scan evidence")
+        if closed:
+            why += ("; every other port we answered was closed, where a SYN scan and a "
+                    "full-connection scan look the same")
+        return "UNKNOWN", why
+    if closed:
+        return "UNKNOWN", ("only closed ports were hit; there our RST ends the attempt before the "
+                           "sender can react, so a SYN scan and a full-connection scan look the same")
+    return "UNKNOWN", "we answered none of these probes, so the sender's reaction could not be seen"
+
+
 def detect(path: str, config: dict, mode: str = "watch"):
     """Replays a recording through the tracker and the rules, with a fixed mode
     and no knocks (the recordings contain none). Returns (tracker, rules, detections)."""
@@ -315,3 +416,4 @@ if __name__ == "__main__":
         print("evidence at the end:")
     for sender in fired.values():
         print(f"  {sender.ip} mac {sender.mac}: " + "; ".join(rules.evidence(sender)))
+        print(f"    scan type {scan_type([sender])[1]}")

@@ -28,12 +28,17 @@ class Run:
         self.detections.extend(found)
         return found
 
-    def attempt(self, port, time, flags="S", sport=40000, mac=KALI_MAC):
-        return self.feed(TcpRecord(time, mac, UBUNTU_MAC, KALI_IP, PROTECTED,
+    def attempt(self, port, time, flags="S", sport=40000, mac=KALI_MAC, ip=KALI_IP):
+        return self.feed(TcpRecord(time, mac, UBUNTU_MAC, ip, PROTECTED,
                                    sport, port, flags, "in"))
 
-    def answer(self, port, time, flags="RA", sport=40000):
-        return self.feed(TcpRecord(time, UBUNTU_MAC, KALI_MAC, PROTECTED, KALI_IP,
+    def packet(self, port, time, flags, sport=40000):
+        """Any other packet from the sender in a connection: ACK, data, RST or FIN."""
+        return self.attempt(port, time, flags, sport)
+
+    def answer(self, port, time, flags="RA", sport=40000, mac=KALI_MAC):
+        """Our reply; mac is the card it goes to (another card when the sender is spoofed)."""
+        return self.feed(TcpRecord(time, UBUNTU_MAC, mac, PROTECTED, KALI_IP,
                                    port, sport, flags, "out"))
 
     def fired(self, rule):
@@ -260,19 +265,218 @@ def test_stand_ins_until_role_b_writes_its_functions(monkeypatch):
     assert rules.live_recently_knocked(KALI_IP) is False
 
 
+# --- scan type ---
+
+SYN_22 = ("SYN", "SYN: on open port 22 the sender answered our SYN-ACK with RST (half-open scan)")
+CONNECT_22 = ("CONNECT", "CONNECT: on open port 22 the sender completed the connection with ACK, "
+              "then closed it without sending data (full-connection scan)")
+ONLY_CLOSED = ("UNKNOWN", "UNKNOWN: only closed ports were hit; there our RST ends the attempt "
+               "before the sender can react, so a SYN scan and a full-connection scan look the same")
+NO_ANSWER = ("UNKNOWN", "UNKNOWN: we answered none of these probes, so the sender's reaction "
+             "could not be seen")
+
+
+def label(run, ip=KALI_IP, mac=KALI_MAC):
+    return rules.scan_type([run.tracker.senders[(ip, mac)]])
+
+
+def visits(run, start, count=5, port=8080):
+    """Normal visits: SYN, our SYN-ACK, the sender's ACK, then data (PSH)."""
+    for i in range(count):
+        time, sport = start + i * 0.1, 50000 + i
+        run.attempt(port, time, sport=sport)
+        run.answer(port, time + 0.001, flags="SA", sport=sport)
+        run.packet(port, time + 0.002, flags="A", sport=sport)
+        run.packet(port, time + 0.003, flags="PA", sport=sport)
+
+
+def scan(run, ports, start, open_ports=(), flags="S", sport=41000):
+    """One probe per port, 10 ms apart. A closed port gets our RST. An open port gets
+    our SYN-ACK and the scanner's RST for a SYN probe, and nothing for a stealth one."""
+    for i, port in enumerate(ports):
+        time = start + i * 0.01
+        run.attempt(port, time, flags=flags, sport=sport)
+        if port not in open_ports:
+            run.answer(port, time + 0.001, sport=sport)
+        elif flags == "S":
+            run.answer(port, time + 0.001, flags="SA", sport=sport)
+            run.packet(port, time + 0.002, flags="R", sport=sport)
+
+
+def test_scan_type_half_open_probe_is_syn():
+    run = Run()
+    scan(run, [21, 22, 23], start=0, open_ports={22})
+    assert label(run) == SYN_22
+
+
+@pytest.mark.parametrize("close", ["RA", "FA"])
+def test_scan_type_connection_closed_before_data_is_connect(close):
+    run = Run()
+    run.attempt(22, time=0)
+    run.answer(22, time=0.001, flags="SA")
+    run.packet(22, time=0.002, flags="A")
+    run.packet(22, time=0.016, flags=close)
+    assert label(run) == CONNECT_22
+
+
+@pytest.mark.parametrize("flags, expected", [
+    ("", ("NULL", "NULL: probes with no flags to 3 ports")),
+    ("F", ("FIN", "FIN: probes with only FIN to 3 ports")),
+    ("FPU", ("XMAS", "XMAS: probes with FIN+PSH+URG to 3 ports")),
+])
+def test_scan_type_stealth_probes(flags, expected):
+    run = Run()
+    scan(run, [21, 22, 23], start=0, open_ports={22}, flags=flags)    # open 22 stays silent
+    assert label(run) == expected
+
+
+def test_scan_type_unknown_only_closed_ports():
+    run = Run()
+    scan(run, [1, 2, 3], start=0)
+    assert label(run) == ONLY_CLOSED
+
+
+def test_scan_type_unknown_while_the_reaction_is_not_known():
+    waiting = ("UNKNOWN", "UNKNOWN: after our SYN-ACK on open port 22 the sender has not yet sent "
+               "a RST, a close or data, so a SYN scan and a full-connection scan can't be told apart")
+    run = Run()
+    run.attempt(22, time=0)
+    run.answer(22, time=0.001, flags="SA")
+    assert label(run) == waiting
+    run.packet(22, time=0.002, flags="A")            # the handshake alone decides nothing
+    assert label(run) == waiting
+
+
+def test_scan_type_unknown_when_our_answers_went_to_another_card():
+    run = Run()
+    run.attempt(22, time=0)
+    run.answer(22, time=0.001, flags="SA", mac=WINDOWS_MAC)
+    assert label(run) == ("UNKNOWN", f"UNKNOWN: our SYN-ACK on open port 22 went to a different "
+                          f"network card ({WINDOWS_MAC}) from the one that sent the probes, so the "
+                          f"scanner's reaction was never seen")
+
+
+def test_scan_type_unknown_when_we_answered_nothing():
+    run = Run()
+    run.attempt(22, time=0)
+    assert label(run) == NO_ANSWER
+
+
+def test_scan_type_normal_connections_are_no_scan_evidence():
+    run = Run()
+    visits(run, start=0)
+    assert label(run) == ("UNKNOWN", "UNKNOWN: the sender only made normal connections on open "
+                          "port 8080 (it sent data), which are no scan evidence")
+
+
+def test_scan_type_is_worked_out_again_as_the_scan_goes_on():
+    run = Run()
+    scan(run, [1, 2, 3, 4], start=0)                 # R3 fires before the scan reaches an open port
+    assert [d.rule for d in run.detections] == ["R3"]
+    assert label(run) == ONLY_CLOSED
+    run.attempt(22, time=1)
+    run.answer(22, time=1.001, flags="SA")
+    assert label(run)[0] == "UNKNOWN"                # our SYN-ACK is out, no reply yet
+    run.packet(22, time=1.002, flags="R")
+    assert label(run) == SYN_22
+
+
+@pytest.mark.parametrize("visits_first", [True, False])
+def test_visits_and_a_scan_that_reaches_8080(visits_first):
+    """8080 is the only open port the scan reaches (as in Hide mode, where 22 looks closed)."""
+    run = Run()
+    if visits_first:
+        visits(run, start=0)
+    scan(run, range(8000, 8101), start=10, open_ports={8080})
+    if not visits_first:
+        visits(run, start=20)
+    assert run.tracker.senders[(KALI_IP, KALI_MAC)].ports[8080].reactions == {"normal", "half-open"}
+    assert label(run) == ("SYN", "SYN: on open port 8080 the sender answered our SYN-ACK with RST "
+                          "(half-open scan)")
+
+
+@pytest.mark.parametrize("visits_first", [True, False])
+def test_visits_and_a_scan_of_closed_ports_only(visits_first):
+    """Hide mode: 22 looks closed and 8080 is outside 1-1000, so the scan reaches no open port."""
+    run = Run()
+    if visits_first:
+        visits(run, start=0)
+    scan(run, range(1, 1001), start=10)
+    if not visits_first:
+        visits(run, start=30)
+    assert label(run) == ("UNKNOWN", "UNKNOWN: the sender only made normal connections on open "
+                          "port 8080 (it sent data), which are no scan evidence; every other port "
+                          "we answered was closed, where a SYN scan and a full-connection scan "
+                          "look the same")
+
+
+def test_stealth_and_syn_probes_from_one_sender():
+    run = Run()
+    scan(run, range(1, 101), start=0, open_ports={22}, flags="F")
+    scan(run, range(1, 1001), start=10, open_ports={22}, sport=42000)
+    assert label(run) == ("SYN", "SYN: on open port 22 the sender answered our SYN-ACK with RST "
+                          "(half-open scan); also probes with only FIN to 100 ports")
+
+
+def test_a_tie_in_ports_goes_to_the_stealth_kind():
+    run = Run()
+    scan(run, range(1, 21), start=0, open_ports={22}, flags="F")
+    scan(run, range(1, 21), start=10, open_ports={22}, sport=42000)
+    assert label(run) == ("FIN", "FIN: probes with only FIN to 20 ports; also SYN probes to 20 ports")
+
+
+def test_one_odd_stealth_probe_does_not_relabel_a_syn_scan():
+    """nmap -O adds a NULL probe to an open port and an Xmas probe to a closed one."""
+    run = Run()
+    scan(run, range(1, 1001), start=0, open_ports={22})
+    run.attempt(22, time=20, flags="", sport=43000)
+    run.attempt(1, time=20.1, flags="FPU", sport=43001)
+    assert label(run) == ("SYN", "SYN: on open port 22 the sender answered our SYN-ACK with RST "
+                          "(half-open scan); also probes with no flags to 1 port, "
+                          "probes with FIN+PSH+URG to 1 port")
+    assert len(run.fired("R2")) == 2                 # the rules still report both
+
+
+def test_half_open_wins_over_full_connection():
+    run = Run()
+    scan(run, [22], start=0, open_ports={22})
+    run.attempt(8080, time=1, sport=44000)
+    run.answer(8080, time=1.001, flags="SA", sport=44000)
+    run.packet(8080, time=1.002, flags="A", sport=44000)
+    run.packet(8080, time=1.016, flags="RA", sport=44000)
+    assert label(run) == ("SYN", "SYN: on open port 22 the sender answered our SYN-ACK with RST "
+                          "(half-open scan); on port 8080 it also completed a connection and "
+                          "closed it without sending data")
+
+
+def test_scan_type_of_several_senders():
+    """A6 will pass every sender behind one card. Decoys get no answers, so they change nothing."""
+    run = Run()
+    for decoy in ["10.1.2.3", "10.4.5.6"]:
+        run.attempt(22, time=0, ip=decoy)
+    scan(run, [22], start=0.1, open_ports={22})
+    decoys = [run.tracker.senders[(ip, KALI_MAC)] for ip in ["10.1.2.3", "10.4.5.6"]]
+    kali = run.tracker.senders[(KALI_IP, KALI_MAC)]
+    assert rules.scan_type(decoys) == NO_ANSWER
+    assert rules.scan_type(decoys + [kali]) == SYN_22
+
+
 # --- the recordings ---
 
 @cache
 def detect(name, mode="watch"):
-    """Same as rules.detect, but on the cached records of tests/lab.py."""
+    """Same as rules.detect, but on the cached records of tests/lab.py. Also returns
+    the scan type of each detection's sender at the moment the rule fired."""
     tracker = Tracker()
     rules_ = Rules(CONFIG, current_mode=lambda: mode, recently_knocked=lambda ip: False)
-    detections = []
+    detections, labels = [], []
     for record in recording(name):
         event = tracker.update(record)
         if event is not None:
-            detections.extend(rules_.check(event))
-    return tracker, rules_, detections
+            found = rules_.check(event)
+            detections.extend(found)
+            labels.extend(rules.scan_type([d.sender]) for d in found)
+    return tracker, rules_, detections, labels
 
 
 def summary(name, mode="watch"):
@@ -281,7 +485,7 @@ def summary(name, mode="watch"):
 
 
 def evidence(name, ip=KALI_IP, mac=KALI_MAC, mode="watch"):
-    tracker, rules_, _ = detect(name, mode)
+    tracker, rules_ = detect(name, mode)[:2]
     return rules_.evidence(tracker.senders[(ip, mac)])
 
 
@@ -341,3 +545,58 @@ def test_hide_mode_replay():
     assert len([d for d in detect("t7_decoy.pcap", "hide")[2] if d.rule == "HIDE"]) == 11
     # Fight back includes Hide: in T6, port 22 is the 5th probe
     assert summary("t6_slow.pcap", "fight") == [("HIDE", KALI_IP, 5), ("R3", KALI_IP, 8)]
+
+
+# --- scan type on the recordings ---
+
+KALI = (KALI_IP, KALI_MAC)
+SPOOFED = (WINDOWS_IP, KALI_MAC)          # T8: Windows' address, sent from Kali's card
+
+
+@pytest.mark.parametrize("name, sender, expected", [
+    # T1 and T2: no rule fires, so no incident ever shows these
+    ("t1_web.pcap", KALI, ("UNKNOWN", "UNKNOWN: the sender only made normal connections on open "
+                           "port 8080 (it sent data), which are no scan evidence")),
+    ("t2_ssh.pcap", (WINDOWS_IP, WINDOWS_MAC), ("UNKNOWN", "UNKNOWN: the sender only made normal "
+                    "connections on open port 22 (it sent data), which are no scan evidence")),
+    ("t3_syn.pcap", KALI, SYN_22),
+    ("t4_connect.pcap", KALI, CONNECT_22),
+    ("t5_null.pcap", KALI, ("NULL", "NULL: probes with no flags to 1000 ports")),
+    ("t5_fin.pcap", KALI, ("FIN", "FIN: probes with only FIN to 1000 ports")),
+    ("t5_xmas.pcap", KALI, ("XMAS", "XMAS: probes with FIN+PSH+URG to 1000 ports")),
+    ("t6_slow.pcap", KALI, ("SYN", "SYN: on open ports 22, 8080 the sender answered our SYN-ACK "
+                            "with RST (half-open scan)")),
+    ("t7_decoy.pcap", KALI, SYN_22),
+    ("t8_spoof.pcap", SPOOFED, ("UNKNOWN", f"UNKNOWN: our SYN-ACK on open port 22 went to a "
+                                f"different network card ({WINDOWS_MAC}) from the one that sent "
+                                f"the probes, so the scanner's reaction was never seen")),
+    ("t9_repeat.pcap", KALI, SYN_22),
+])
+def test_scan_type_of_each_recording(name, sender, expected):
+    tracker = detect(name)[0]
+    assert rules.scan_type([tracker.senders[sender]]) == expected
+
+
+def test_t7_decoys_alone_are_unknown_and_the_whole_card_is_syn():
+    tracker = detect("t7_decoy.pcap")[0]
+    decoys = [s for (ip, _), s in tracker.senders.items() if ip != KALI_IP]
+    assert len(decoys) == 10
+    assert {rules.scan_type([s]) for s in decoys} == {NO_ANSWER}      # we answered none of them
+    assert rules.scan_type(list(tracker.senders.values())) == SYN_22
+
+
+def labels_when_rules_fired(name):
+    """(rule, attempts, label) at the moment each rule fired."""
+    _, _, detections, labels = detect(name)
+    return [(d.rule, d.attempts, kind) for d, (kind, _) in zip(detections, labels)]
+
+
+def test_scan_type_is_worked_out_again_on_the_recordings():
+    # T3: R3 fires before the scan reaches port 22 (its 10th attempt), R1 after it
+    assert labels_when_rules_fired("t3_syn.pcap") == [("R3", 5, "UNKNOWN"), ("R1", 15, "SYN")]
+    # T4 and T9: both rules fire before port 22, so the final label comes after them
+    assert labels_when_rules_fired("t4_connect.pcap") == [("R3", 4, "UNKNOWN"), ("R1", 15, "UNKNOWN")]
+    assert labels_when_rules_fired("t9_repeat.pcap") == [("R3", 4, "UNKNOWN"), ("R1", 15, "UNKNOWN")]
+    # T8: only closed ports when the rules fire; the reason changes at port 22 (attempt 22)
+    assert labels_when_rules_fired("t8_spoof.pcap") == [("R3", 4, "UNKNOWN"), ("R1", 15, "UNKNOWN")]
+    assert detect("t8_spoof.pcap")[3][-1] == ONLY_CLOSED

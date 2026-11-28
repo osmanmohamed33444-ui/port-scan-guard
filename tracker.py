@@ -1,9 +1,16 @@
 """Follows each port: open or closed, and how the contact ended. Role A.
 
-For each sender it keeps the ports it tried, when, and how each attempt ended:
-our SYN-ACK means open, our RST means closed, and after our SYN-ACK the
-sender's first reply (RST or ACK) is its reaction, which tells SYN and
-full-connection scans apart (A5).
+For each sender it keeps the ports it tried, when, with which kinds of probe,
+and how each attempt ended: our SYN-ACK means open, our RST means closed.
+
+After our SYN-ACK, how the sender goes on in that connection is its reaction,
+which tells SYN and full-connection scans apart (A5):
+- RST as its first reply: a half-open probe (SYN scan);
+- ACK, then RST or FIN before it sent any data: a full-connection probe;
+- ACK, then data: a normal connection, which is no scan evidence.
+Records keep no payload length, so PSH is the sign of data; pure ACKs in
+between decide nothing. Each connection gets its own reaction, so normal
+visits to a port never hide a later scan of the same port.
 
 A sender is the pair (claimed address, source MAC). A spoofed scan claiming
 the admin's address therefore never mixes with the admin's own connections.
@@ -15,7 +22,7 @@ update(record) returns an Event for the rules (A4), or None:
   sender tries this port.
 - "answer": our first answer for a port, open or closed. It comes once per
   port, so TRW (R3) counts only the first try at each port.
-- "reaction": the sender's first reply after our SYN-ACK, RST or ACK.
+- "reaction": a connection's reaction, once it is known (once per connection).
 
 Usage: python tracker.py recordings/t3_syn.pcap   (prints one line per sender)
 """
@@ -54,7 +61,8 @@ class PortState:
     probe: str                     # kind of the first attempt: "SYN", "NULL", "FIN" or "XMAS"
     tries: int = 1
     result: str | None = None      # our first answer: "open" or "closed"; None while unanswered
-    reaction: str | None = None    # the sender's first reply after our SYN-ACK: "RST" or "ACK"
+    # the reaction in each connection we SYN-ACKed: "half-open", "full-connection" or "normal"
+    reactions: set[str] = field(default_factory=set)
 
 
 @dataclass
@@ -64,6 +72,7 @@ class Sender:
     first_seen: float
     last_seen: float               # time of the latest attempt
     ports: dict[int, PortState] = field(default_factory=dict)
+    probes: dict[str, set[int]] = field(default_factory=dict)   # kind of each attempt -> the ports it went to
     reply_macs: set[str] = field(default_factory=set)   # where our replies went (spoofing shows here)
 
 
@@ -82,7 +91,9 @@ class Tracker:
         self.senders: dict[tuple[str, str], Sender] = {}     # (ip, mac) -> Sender
         # A connection is (sender ip, sender port, our port); it points to the attempt that opened it.
         self._connections: dict[tuple[str, int, int], tuple[Sender, PortState]] = {}
-        self._syn_acked: set[tuple[str, int, int]] = set()   # connections we answered with SYN-ACK
+        # Connections we answered with SYN-ACK whose reaction is not known yet: "SYN-ACK"
+        # while we wait for the sender's first reply, "ACK" once it completed the handshake.
+        self._following: dict[tuple[str, int, int], str] = {}
 
     def update(self, record) -> Event | None:
         if not isinstance(record, TcpRecord):
@@ -97,17 +108,30 @@ class Tracker:
         if kind is not None:
             return self._attempt(r, connection, kind)
 
-        # Any other packet belongs to a connection. We only want the sender's
-        # first reaction to our SYN-ACK, from the same pair that sent the attempt.
-        found = self._connections.get(connection)
-        if found is None or connection not in self._syn_acked:
+        # Any other packet belongs to a connection. We follow only the ones we
+        # answered with SYN-ACK, and only packets from the card that sent the attempt.
+        stage = self._following.get(connection)
+        if stage is None:
             return None          # e.g. the operator's SSH session, open before we started
-        sender, port = found
-        if sender.mac != r.src_mac or port.reaction is not None:
-            return None          # a later packet: the reaction is already known
-        port.reaction = "RST" if "R" in r.flags else "ACK" if "A" in r.flags else None
-        if port.reaction is None:
-            return None
+        sender, port = self._connections[connection]
+        if sender.mac != r.src_mac:
+            return None          # another card, e.g. the real owner of a spoofed address
+        if stage == "SYN-ACK":
+            if "R" in r.flags:
+                return self._reaction(r, connection, "half-open")
+            if "A" not in r.flags:
+                return None
+            self._following[connection] = "ACK"     # handshake complete; this packet may carry more
+        if "P" in r.flags:
+            return self._reaction(r, connection, "normal")
+        if "R" in r.flags or "F" in r.flags:
+            return self._reaction(r, connection, "full-connection")
+        return None              # a pure ACK decides nothing
+
+    def _reaction(self, r: TcpRecord, connection, reaction: str) -> Event:
+        sender, port = self._connections[connection]
+        del self._following[connection]             # known: later packets of this connection don't matter
+        port.reactions.add(reaction)
         return Event("reaction", r.time, sender, port)
 
     def _attempt(self, r: TcpRecord, connection, kind: str) -> Event:
@@ -124,6 +148,7 @@ class Tracker:
         else:
             port.tries += 1
             port.last_seen = r.time
+        sender.probes.setdefault(kind, set()).add(r.dport)
         self._connections[connection] = (sender, port)
         return Event("attempt", r.time, sender, port, first_try, kind)
 
@@ -138,7 +163,7 @@ class Tracker:
         sender.reply_macs.add(r.dst_mac)
         if "S" in r.flags and "A" in r.flags:
             answer = "open"
-            self._syn_acked.add(connection)
+            self._following.setdefault(connection, "SYN-ACK")   # a resent SYN-ACK keeps the stage reached
         elif "R" in r.flags:
             answer = "closed"
         else:
@@ -154,10 +179,11 @@ def summary(tracker: Tracker) -> list[str]:
     lines = []
     for s in tracker.senders.values():
         results = [p.result for p in s.ports.values()]
-        open_ports = ", ".join(f"{p.port} ({p.reaction or 'no reaction'})"
+        kinds = ", ".join(f"{len(ports)} {kind}" for kind, ports in s.probes.items())
+        open_ports = ", ".join(f"{p.port} ({', '.join(sorted(p.reactions)) or 'no reaction'})"
                                for p in s.ports.values() if p.result == "open")
         lines.append(
-            f"{s.ip} mac {s.mac}: {len(s.ports)} ports, {results.count('closed')} closed, "
+            f"{s.ip} mac {s.mac}: {len(s.ports)} ports ({kinds}), {results.count('closed')} closed, "
             f"{results.count(None)} unanswered, open: {open_ports or 'none'}; "
             f"replies went to {', '.join(sorted(s.reply_macs)) or 'nobody'}")
     return lines
