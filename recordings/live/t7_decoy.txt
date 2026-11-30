@@ -1,0 +1,32 @@
+receive buffer: 67108864 bytes
+tcp in 1, tcp out 1, arp 0, knocks 0 | decoded 2 | kernel: 2 packets, 0 dropped
+incident c2c50d2c: 192.168.56.20 (08:00:27:f6:ba:fa) high, confirmed, UNKNOWN, rules R3, 4 ports, 10 decoys, last seen 15:33:41
+  possible scan: R3: 4 closed and 0 open ports, score 256 (scanner at 99); scan type UNKNOWN: only closed ports were hit; there our RST ends the attempt before the sender can react, so a SYN scan and a full-connection scan look the same; real attacker 192.168.56.20, hiding behind 10 decoys: all 11 addresses came from card 08:00:27:f6:ba:fa, which is 192.168.56.20 (ARP, our packets)
+  shown 0.176 s after the packet that triggered it
+incident c2c50d2c: 192.168.56.20 (08:00:27:f6:ba:fa) high, confirmed, UNKNOWN, rules R1 R3, 15 ports, 10 decoys, last seen 15:33:41
+  possible scan: R1: 15 different ports in 0.145 seconds; R3: 4 closed and 0 open ports, score 256 (scanner at 99); scan type UNKNOWN: only closed ports were hit; there our RST ends the attempt before the sender can react, so a SYN scan and a full-connection scan look the same; real attacker 192.168.56.20, hiding behind 10 decoys: all 11 addresses came from card 08:00:27:f6:ba:fa, which is 192.168.56.20 (ARP, our packets)
+  shown 1.12 s after the packet that triggered it
+incident c2c50d2c: 192.168.56.20 (08:00:27:f6:ba:fa) high, confirmed, SYN, rules R1 R3, 18 ports, 10 decoys, last seen 15:33:41
+  possible scan: R1: 18 different ports in 0.174 seconds (fired for 11 addresses); R3: 4 closed and 0 open ports, score 256 (scanner at 99); scan type SYN: on open port 22 the sender answered our SYN-ACK with RST (half-open scan); real attacker 192.168.56.20, hiding behind 10 decoys: all 11 addresses came from card 08:00:27:f6:ba:fa, which is 192.168.56.20 (ARP, our packets)
+  shown 1.56 s after the packet that triggered it
+tcp in 380, tcp out 38, arp 2, knocks 0 | decoded 420 | kernel: 4147 packets, 0 dropped
+tcp in 1008, tcp out 95, arp 2, knocks 0 | decoded 1105 | kernel: 10620 packets, 0 dropped
+tcp in 4454, tcp out 414, arp 2, knocks 0 | decoded 4870 | kernel: 12022 packets, 0 dropped
+tcp in 8744, tcp out 804, arp 4, knocks 0 | decoded 9552 | kernel: 12025 packets, 0 dropped
+incident c2c50d2c: 192.168.56.20 (08:00:27:f6:ba:fa) high, confirmed, SYN, rules R1 R3, 1000 ports, 10 decoys, last seen 15:33:50
+  possible scan: R1: 1000 different ports in 9.47 seconds (fired for 11 addresses); R3: 4 closed and 0 open ports, score 256 (scanner at 99); scan type SYN: on open port 22 the sender answered our SYN-ACK with RST (half-open scan); real attacker 192.168.56.20, hiding behind 10 decoys: all 11 addresses came from card 08:00:27:f6:ba:fa, which is 192.168.56.20 (ARP, our packets)
+  shown 8.16 s after the packet that triggered it
+tcp in 11011, tcp out 1016, arp 4, knocks 0 | decoded 12031 | kernel: 12031 packets, 0 dropped
+tcp in 11012, tcp out 1017, arp 4, knocks 0 | decoded 12033 | kernel: 12033 packets, 0 dropped
+tcp in 11013, tcp out 1018, arp 4, knocks 0 | decoded 12035 | kernel: 12035 packets, 0 dropped
+tcp in 11014, tcp out 1020, arp 4, knocks 0 | decoded 12038 | kernel: 12038 packets, 0 dropped
+tcp in 11015, tcp out 1021, arp 4, knocks 0 | decoded 12040 | kernel: 12040 packets, 0 dropped
+tcp in 11016, tcp out 1022, arp 4, knocks 0 | decoded 12042 | kernel: 12042 packets, 0 dropped
+tcp in 11017, tcp out 1023, arp 4, knocks 0 | decoded 12044 | kernel: 12044 packets, 0 dropped
+tcp in 11018, tcp out 1024, arp 4, knocks 0 | decoded 12046 | kernel: 12046 packets, 0 dropped
+tcp in 11019, tcp out 1025, arp 4, knocks 0 | decoded 12048 | kernel: 12048 packets, 0 dropped
+tcp in 11020, tcp out 1026, arp 4, knocks 0 | decoded 12050 | kernel: 12050 packets, 0 dropped
+tcp in 11021, tcp out 1028, arp 4, knocks 0 | decoded 12053 | kernel: 12053 packets, 0 dropped
+tcp in 11022, tcp out 1029, arp 4, knocks 0 | decoded 12055 | kernel: 12055 packets, 0 dropped
+tcp in 11023, tcp out 1030, arp 4, knocks 0 | decoded 12057 | kernel: 12057 packets, 0 dropped
+stopped: tcp in 11024, tcp out 1031, arp 4, knocks 0 | decoded 12059 | kernel: 12061 packets, 0 dropped

@@ -1,0 +1,50 @@
+receive buffer: 67108864 bytes
+tcp in 1, tcp out 1, arp 0, knocks 0 | decoded 2 | kernel: 2 packets, 0 dropped
+tcp in 2, tcp out 3, arp 0, knocks 0 | decoded 5 | kernel: 5 packets, 0 dropped
+tcp in 3, tcp out 4, arp 0, knocks 0 | decoded 7 | kernel: 7 packets, 0 dropped
+tcp in 4, tcp out 6, arp 0, knocks 0 | decoded 10 | kernel: 10 packets, 0 dropped
+tcp in 5, tcp out 8, arp 0, knocks 0 | decoded 13 | kernel: 13 packets, 0 dropped
+tcp in 6, tcp out 10, arp 0, knocks 0 | decoded 16 | kernel: 16 packets, 0 dropped
+incident acfaa655: 192.168.56.20 (08:00:27:f6:ba:fa) high, confirmed, SYN, rules R3, 6 ports, last seen 15:42:31
+  possible scan: R3: 5 closed and 1 open ports, score 256 (scanner at 99); scan type SYN: on open port 22 the sender answered our SYN-ACK with RST (half-open scan); real attacker 192.168.56.20: the probes came from card 08:00:27:f6:ba:fa, which is 192.168.56.20 (ARP, our packets)
+  shown 0.128 s after the packet that triggered it
+incident acfaa655: 192.168.56.20 (08:00:27:f6:ba:fa) high, confirmed, SYN, rules R1 R3, 15 ports, last seen 15:42:31
+  possible scan: R1: 15 different ports in 0.0182 seconds; R3: 5 closed and 1 open ports, score 256 (scanner at 99); scan type SYN: on open port 22 the sender answered our SYN-ACK with RST (half-open scan); real attacker 192.168.56.20: the probes came from card 08:00:27:f6:ba:fa, which is 192.168.56.20 (ARP, our packets)
+  shown 0.148 s after the packet that triggered it
+tcp in 35, tcp out 38, arp 2, knocks 0 | decoded 75 | kernel: 334 packets, 0 dropped
+tcp in 951, tcp out 953, arp 2, knocks 0 | decoded 1906 | kernel: 5516 packets, 0 dropped
+tcp in 2605, tcp out 2606, arp 6, knocks 0 | decoded 5217 | kernel: 8043 packets, 0 dropped
+incident acfaa655: 192.168.56.20 (08:00:27:f6:ba:fa) high, confirmed, SYN, rules R1 R3, 1000 ports, last seen 15:42:39
+  possible scan: R1: 1000 different ports in 7.79 seconds; R3: 5 closed and 1 open ports, score 256 (scanner at 99); scan type SYN: on open port 22 the sender answered our SYN-ACK with RST (half-open scan); real attacker 192.168.56.20: the probes came from card 08:00:27:f6:ba:fa, which is 192.168.56.20 (ARP, our packets)
+  shown 2.99 s after the packet that triggered it
+tcp in 4018, tcp out 4021, arp 10, knocks 0 | decoded 8049 | kernel: 8049 packets, 0 dropped
+tcp in 4019, tcp out 4022, arp 10, knocks 0 | decoded 8051 | kernel: 8051 packets, 0 dropped
+tcp in 4020, tcp out 4023, arp 10, knocks 0 | decoded 8053 | kernel: 8053 packets, 0 dropped
+tcp in 4021, tcp out 4025, arp 10, knocks 0 | decoded 8056 | kernel: 8056 packets, 0 dropped
+incident acfaa655: 192.168.56.20 (08:00:27:f6:ba:fa) high, confirmed, SYN, rules R1 R3, 1000 ports, last seen 15:43:06
+  possible scan: R1: 1000 different ports in 7.79 seconds; R3: 5 closed and 1 open ports, score 256 (scanner at 99); scan type SYN: on open port 22 the sender answered our SYN-ACK with RST (half-open scan); real attacker 192.168.56.20: the probes came from card 08:00:27:f6:ba:fa, which is 192.168.56.20 (ARP, our packets)
+  shown 0.0317 s after the packet that triggered it
+tcp in 4049, tcp out 4047, arp 12, knocks 0 | decoded 8108 | kernel: 8520 packets, 0 dropped
+tcp in 4719, tcp out 4723, arp 12, knocks 0 | decoded 9454 | kernel: 12338 packets, 0 dropped
+tcp in 5665, tcp out 5668, arp 14, knocks 0 | decoded 11347 | kernel: 16080 packets, 0 dropped
+tcp in 7434, tcp out 7434, arp 20, knocks 0 | decoded 14888 | kernel: 17900 packets, 0 dropped
+incident acfaa655: 192.168.56.20 (08:00:27:f6:ba:fa) high, confirmed, SYN, rules R1 R3, 1000 ports, last seen 15:43:15
+  possible scan: R1: 1000 different ports in 8.89 seconds; R3: 5 closed and 1 open ports, score 256 (scanner at 99); scan type SYN: on open port 22 the sender answered our SYN-ACK with RST (half-open scan); real attacker 192.168.56.20: the probes came from card 08:00:27:f6:ba:fa, which is 192.168.56.20 (ARP, our packets)
+  shown 7.6 s after the packet that triggered it
+tcp in 8480, tcp out 8481, arp 22, knocks 0 | decoded 16983 | kernel: 22101 packets, 0 dropped
+tcp in 10483, tcp out 10482, arp 26, knocks 0 | decoded 20991 | kernel: 24105 packets, 0 dropped
+incident acfaa655: 192.168.56.20 (08:00:27:f6:ba:fa) high, confirmed, SYN, rules R1 R3, 1000 ports, last seen 15:43:26
+  possible scan: R1: 1000 different ports in 19.6 seconds; R3: 5 closed and 1 open ports, score 256 (scanner at 99); scan type SYN: on open port 22 the sender answered our SYN-ACK with RST (half-open scan); real attacker 192.168.56.20: the probes came from card 08:00:27:f6:ba:fa, which is 192.168.56.20 (ARP, our packets)
+  shown 6.05 s after the packet that triggered it
+tcp in 11910, tcp out 11910, arp 28, knocks 0 | decoded 23848 | kernel: 27754 packets, 0 dropped
+tcp in 13043, tcp out 13045, arp 34, knocks 0 | decoded 26122 | kernel: 32132 packets, 0 dropped
+incident acfaa655: 192.168.56.20 (08:00:27:f6:ba:fa) high, confirmed, SYN, rules R1 R3, 1000 ports, last seen 15:43:37
+  possible scan: R1: 1000 different ports in 30.4 seconds; R3: 5 closed and 1 open ports, score 256 (scanner at 99); scan type SYN: on open port 22 the sender answered our SYN-ACK with RST (half-open scan); real attacker 192.168.56.20: the probes came from card 08:00:27:f6:ba:fa, which is 192.168.56.20 (ARP, our packets)
+  shown 6.66 s after the packet that triggered it
+tcp in 15466, tcp out 15463, arp 38, knocks 0 | decoded 30967 | kernel: 32138 packets, 0 dropped
+incident acfaa655: 192.168.56.20 (08:00:27:f6:ba:fa) high, confirmed, SYN, rules R1 R3, 1000 ports, last seen 15:43:41
+  possible scan: R1: 1000 different ports in 34.8 seconds; R3: 5 closed and 1 open ports, score 256 (scanner at 99); scan type SYN: on open port 22 the sender answered our SYN-ACK with RST (half-open scan); real attacker 192.168.56.20: the probes came from card 08:00:27:f6:ba:fa, which is 192.168.56.20 (ARP, our packets)
+  shown 1.58 s after the packet that triggered it
+tcp in 16051, tcp out 16055, arp 38, knocks 0 | decoded 32144 | kernel: 32144 packets, 0 dropped
+tcp in 16052, tcp out 16056, arp 38, knocks 0 | decoded 32146 | kernel: 32146 packets, 0 dropped
+stopped: tcp in 16054, tcp out 16057, arp 38, knocks 0 | decoded 32149 | kernel: 32150 packets, 0 dropped

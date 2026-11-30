@@ -1,0 +1,20 @@
+receive buffer: 67108864 bytes
+tcp in 64, tcp out 63, arp 0, knocks 0 | decoded 127 | kernel: 127 packets, 0 dropped
+tcp in 65, tcp out 64, arp 0, knocks 0 | decoded 129 | kernel: 129 packets, 0 dropped
+tcp in 66, tcp out 66, arp 0, knocks 0 | decoded 132 | kernel: 132 packets, 0 dropped
+tcp in 67, tcp out 68, arp 0, knocks 0 | decoded 135 | kernel: 135 packets, 0 dropped
+tcp in 68, tcp out 70, arp 0, knocks 0 | decoded 138 | kernel: 138 packets, 0 dropped
+tcp in 69, tcp out 72, arp 0, knocks 0 | decoded 141 | kernel: 141 packets, 0 dropped
+incident 842e9adb: 192.168.56.20 (08:00:27:f6:ba:fa) high, confirmed, UNKNOWN, rules R3, 4 ports, last seen 15:07:22
+  possible scan: R3: 4 closed and 0 open ports, score 256 (scanner at 99); scan type UNKNOWN: only closed ports were hit; there our RST ends the attempt before the sender can react, so a SYN scan and a full-connection scan look the same; real attacker 192.168.56.20: the probes came from card 08:00:27:f6:ba:fa, which is 192.168.56.20 (ARP, our packets)
+  shown 0.0944 s after the packet that triggered it
+incident 842e9adb: 192.168.56.20 (08:00:27:f6:ba:fa) high, confirmed, UNKNOWN, rules R1 R3, 15 ports, last seen 15:07:22
+  possible scan: R1: 15 different ports in 0.00811 seconds; R3: 4 closed and 0 open ports, score 256 (scanner at 99); scan type UNKNOWN: after our SYN-ACK on open port 22 the sender has not yet sent a RST, a close or data, so a SYN scan and a full-connection scan can't be told apart; real attacker 192.168.56.20: the probes came from card 08:00:27:f6:ba:fa, which is 192.168.56.20 (ARP, our packets)
+  shown 0.228 s after the packet that triggered it
+incident 842e9adb: 192.168.56.20 (08:00:27:f6:ba:fa) high, confirmed, CONNECT, rules R1 R3, 28 ports, last seen 15:07:22
+  possible scan: R1: 28 different ports in 0.0168 seconds; R3: 4 closed and 0 open ports, score 256 (scanner at 99); scan type CONNECT: on open port 22 the sender completed the connection with ACK, then closed it without sending data (full-connection scan); real attacker 192.168.56.20: the probes came from card 08:00:27:f6:ba:fa, which is 192.168.56.20 (ARP, our packets)
+  shown 0.349 s after the packet that triggered it
+tcp in 1075, tcp out 1079, arp 2, knocks 0 | decoded 2156 | kernel: 2156 packets, 0 dropped
+tcp in 1076, tcp out 1081, arp 4, knocks 0 | decoded 2161 | kernel: 2161 packets, 0 dropped
+incident 842e9adb: 192.168.56.20 (08:00:27:f6:ba:fa) high, confirmed, CONNECT, rules R1 R3, 1000 ports, last seen 15:07:22
+  possible scan: R1: 1000 different ports in 0.512 seconds; R3: 4 closed and 0 open ports, score 256 (scanner at 99); scan type CONNECT: on open port 22 the sender completed the connection with ACK, then closed it without sending data (full-connection scan); real attacker 192.168.56.20: the probes came from card 08:00:27:f6:ba:fa, which is 192.168.56.20 (ARP, our packets)stopped: tcp in 1078, tcp out 1083, arp 4, knocks 0 | decoded 2165 | kernel: 2166 packets, 0 dropped

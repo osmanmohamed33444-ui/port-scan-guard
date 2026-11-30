@@ -1,0 +1,19 @@
+receive buffer: 67108864 bytes
+incident e80a964f: 192.168.56.20 (08:00:27:f6:ba:fa) medium, XMAS, rules R2, 1 ports, last seen 15:15:52
+  possible scan: R2: 1 XMAS probe (FIN+PSH+URG) to 1 port; scan type XMAS: probes with FIN+PSH+URG to 1 port; real attacker 192.168.56.20: the probes came from card 08:00:27:f6:ba:fa, which is 192.168.56.20 (ARP)
+  shown 0.00837 s after the packet that triggered it
+incident e80a964f: 192.168.56.20 (08:00:27:f6:ba:fa) high, confirmed, XMAS, rules R2 R3, 4 ports, last seen 15:15:52
+  possible scan: R2: 4 XMAS probes (FIN+PSH+URG) to 4 ports; R3: 4 closed and 0 open ports, score 256 (scanner at 99); scan type XMAS: probes with FIN+PSH+URG to 4 ports; real attacker 192.168.56.20: the probes came from card 08:00:27:f6:ba:fa, which is 192.168.56.20 (ARP, our packets)
+  shown 0.154 s after the packet that triggered it
+incident e80a964f: 192.168.56.20 (08:00:27:f6:ba:fa) high, confirmed, XMAS, rules R1 R2 R3, 15 ports, last seen 15:15:52
+  possible scan: R1: 15 different ports in 0.0208 seconds; R2: 15 XMAS probes (FIN+PSH+URG) to 15 ports; R3: 4 closed and 0 open ports, score 256 (scanner at 99); scan type XMAS: probes with FIN+PSH+URG to 15 ports; real attacker 192.168.56.20: the probes came from card 08:00:27:f6:ba:fa, which is 192.168.56.20 (ARP, our packets)
+  shown 0.232 s after the packet that triggered it
+tcp in 122, tcp out 123, arp 2, knocks 0 | decoded 247 | kernel: 247 packets, 0 dropped
+tcp in 1006, tcp out 1007, arp 4, knocks 0 | decoded 2017 | kernel: 2017 packets, 0 dropped
+tcp in 1007, tcp out 1009, arp 4, knocks 0 | decoded 2020 | kernel: 2020 packets, 0 dropped
+incident e80a964f: 192.168.56.20 (08:00:27:f6:ba:fa) high, confirmed, XMAS, rules R1 R2 R3, 1000 ports, last seen 15:15:55
+  possible scan: R1: 1000 different ports in 2.47 seconds; R2: 1001 XMAS probes (FIN+PSH+URG) to 1000 ports; R3: 4 closed and 0 open ports, score 256 (scanner at 99); scan type XMAS: probes with FIN+PSH+URG to 1000 ports; real attacker 192.168.56.20: the probes came from card 08:00:27:f6:ba:fa, which is 192.168.56.20 (ARP, our packets)
+  shown 0.00384 s after the packet that triggered it
+tcp in 1009, tcp out 1012, arp 4, knocks 0 | decoded 2025 | kernel: 2025 packets, 0 dropped
+tcp in 1010, tcp out 1013, arp 4, knocks 0 | decoded 2027 | kernel: 2027 packets, 0 dropped
+stopped: tcp in 1011, tcp out 1014, arp 4, knocks 0 | decoded 2029 | kernel: 2031 packets, 0 dropped

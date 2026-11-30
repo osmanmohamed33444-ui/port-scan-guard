@@ -1,0 +1,31 @@
+receive buffer: 67108864 bytes
+tcp in 1, tcp out 1, arp 0, knocks 0 | decoded 2 | kernel: 2 packets, 0 dropped
+tcp in 2, tcp out 2, arp 0, knocks 0 | decoded 4 | kernel: 4 packets, 0 dropped
+tcp in 3, tcp out 4, arp 0, knocks 0 | decoded 7 | kernel: 7 packets, 0 dropped
+tcp in 4, tcp out 5, arp 0, knocks 0 | decoded 9 | kernel: 9 packets, 0 dropped
+tcp in 5, tcp out 6, arp 0, knocks 0 | decoded 11 | kernel: 11 packets, 0 dropped
+tcp in 6, tcp out 8, arp 0, knocks 0 | decoded 14 | kernel: 14 packets, 0 dropped
+tcp in 7, tcp out 9, arp 0, knocks 0 | decoded 16 | kernel: 16 packets, 0 dropped
+tcp in 8, tcp out 11, arp 0, knocks 0 | decoded 19 | kernel: 19 packets, 0 dropped
+tcp in 9, tcp out 12, arp 0, knocks 0 | decoded 21 | kernel: 21 packets, 0 dropped
+tcp in 10, tcp out 13, arp 0, knocks 0 | decoded 23 | kernel: 23 packets, 0 dropped
+tcp in 11, tcp out 14, arp 0, knocks 0 | decoded 25 | kernel: 25 packets, 0 dropped
+tcp in 12, tcp out 15, arp 0, knocks 0 | decoded 27 | kernel: 27 packets, 0 dropped
+incident e40d18d9: 192.168.56.20 (08:00:27:f6:ba:fa) high, confirmed, UNKNOWN, rules R3, 4 ports, 1 decoy, spoofed, last seen 15:39:25
+  possible scan: R3: 4 closed and 0 open ports, score 256 (scanner at 99); scan type UNKNOWN: only closed ports were hit; there our RST ends the attempt before the sender can react, so a SYN scan and a full-connection scan look the same; real attacker 192.168.56.20, hiding behind 1 decoy: the probes came from card 08:00:27:f6:ba:fa, which is 192.168.56.20 (ARP); spoofed: 192.168.56.1 belongs to card 0a:00:27:00:00:02 (our packets)
+  shown 0.0276 s after the packet that triggered it
+incident e40d18d9: 192.168.56.20 (08:00:27:f6:ba:fa) high, confirmed, UNKNOWN, rules R1 R3, 15 ports, 1 decoy, spoofed, last seen 15:39:25
+  possible scan: R1: 15 different ports in 0.0614 seconds; R3: 4 closed and 0 open ports, score 256 (scanner at 99); scan type UNKNOWN: only closed ports were hit; there our RST ends the attempt before the sender can react, so a SYN scan and a full-connection scan look the same; real attacker 192.168.56.20, hiding behind 1 decoy: the probes came from card 08:00:27:f6:ba:fa, which is 192.168.56.20 (ARP); spoofed: 192.168.56.1 belongs to card 0a:00:27:00:00:02 (our packets)
+  shown 0.0705 s after the packet that triggered it
+tcp in 46, tcp out 52, arp 2, knocks 0 | decoded 100 | kernel: 100 packets, 0 dropped
+tcp in 47, tcp out 55, arp 2, knocks 0 | decoded 104 | kernel: 104 packets, 0 dropped
+tcp in 48, tcp out 57, arp 2, knocks 0 | decoded 107 | kernel: 107 packets, 0 dropped
+incident e40d18d9: 192.168.56.20 (08:00:27:f6:ba:fa) high, confirmed, UNKNOWN, rules R1 R3, 30 ports, 1 decoy, spoofed, last seen 15:39:25
+  possible scan: R1: 30 different ports in 0.128 seconds; R3: 4 closed and 0 open ports, score 256 (scanner at 99); scan type UNKNOWN: our SYN-ACK on open port 22 went to a different network card (0a:00:27:00:00:02) from the one that sent the probes, so the scanner's reaction was never seen; real attacker 192.168.56.20, hiding behind 1 decoy: the probes came from card 08:00:27:f6:ba:fa, which is 192.168.56.20 (ARP); spoofed: 192.168.56.1 belongs to card 0a:00:27:00:00:02 (our packets)
+  shown 0.00357 s after the packet that triggered it
+tcp in 50, tcp out 61, arp 2, knocks 0 | decoded 113 | kernel: 113 packets, 0 dropped
+tcp in 51, tcp out 62, arp 2, knocks 0 | decoded 115 | kernel: 115 packets, 0 dropped
+tcp in 52, tcp out 63, arp 2, knocks 0 | decoded 117 | kernel: 117 packets, 0 dropped
+tcp in 53, tcp out 65, arp 2, knocks 0 | decoded 120 | kernel: 120 packets, 0 dropped
+tcp in 54, tcp out 67, arp 2, knocks 0 | decoded 123 | kernel: 123 packets, 0 dropped
+stopped: tcp in 56, tcp out 68, arp 2, knocks 0 | decoded 126 | kernel: 127 packets, 0 dropped

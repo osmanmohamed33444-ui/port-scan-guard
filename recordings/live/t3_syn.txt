@@ -1,0 +1,23 @@
+receive buffer: 67108864 bytes
+tcp in 1, tcp out 1, arp 0, knocks 0 | decoded 2 | kernel: 2 packets, 0 dropped
+tcp in 2, tcp out 3, arp 0, knocks 0 | decoded 5 | kernel: 5 packets, 0 dropped
+tcp in 3, tcp out 5, arp 0, knocks 0 | decoded 8 | kernel: 8 packets, 0 dropped
+tcp in 4, tcp out 6, arp 0, knocks 0 | decoded 10 | kernel: 10 packets, 0 dropped
+tcp in 5, tcp out 7, arp 0, knocks 0 | decoded 12 | kernel: 12 packets, 0 dropped
+incident cedf5d49: 192.168.56.20 (08:00:27:f6:ba:fa) high, confirmed, UNKNOWN, rules R3, 4 ports, last seen 11:59:29
+  possible scan: R3: 4 closed and 0 open ports, score 256 (scanner at 99); scan type UNKNOWN: only closed ports were hit; there our RST ends the attempt before the sender can react, so a SYN scan and a full-connection scan look the same; real attacker 192.168.56.20: the probes came from card 08:00:27:f6:ba:fa, which is 192.168.56.20 (ARP, our packets)
+  shown 0.106 s after the packet that triggered it
+incident cedf5d49: 192.168.56.20 (08:00:27:f6:ba:fa) high, confirmed, UNKNOWN, rules R1 R3, 15 ports, last seen 11:59:29
+  possible scan: R1: 15 different ports in 0.0201 seconds; R3: 4 closed and 0 open ports, score 256 (scanner at 99); scan type UNKNOWN: after our SYN-ACK on open port 22 the sender has not yet sent a RST, a close or data, so a SYN scan and a full-connection scan can't be told apart; real attacker 192.168.56.20: the probes came from card 08:00:27:f6:ba:fa, which is 192.168.56.20 (ARP, our packets)
+  shown 0.148 s after the packet that triggered it
+incident cedf5d49: 192.168.56.20 (08:00:27:f6:ba:fa) high, confirmed, SYN, rules R1 R3, 15 ports, last seen 11:59:29
+  possible scan: R1: 15 different ports in 0.0201 seconds; R3: 4 closed and 0 open ports, score 256 (scanner at 99); scan type SYN: on open port 22 the sender answered our SYN-ACK with RST (half-open scan); real attacker 192.168.56.20: the probes came from card 08:00:27:f6:ba:fa, which is 192.168.56.20 (ARP, our packets)
+  shown 0.17 s after the packet that triggered it
+tcp in 671, tcp out 673, arp 2, knocks 0 | decoded 1346 | kernel: 2022 packets, 0 dropped
+tcp in 1010, tcp out 1013, arp 4, knocks 0 | decoded 2027 | kernel: 2027 packets, 0 dropped
+tcp in 1011, tcp out 1015, arp 4, knocks 0 | decoded 2030 | kernel: 2030 packets, 0 dropped
+incident cedf5d49: 192.168.56.20 (08:00:27:f6:ba:fa) high, confirmed, SYN, rules R1 R3, 1000 ports, last seen 11:59:31
+  possible scan: R1: 1000 different ports in 1.56 seconds; R3: 4 closed and 0 open ports, score 256 (scanner at 99); scan type SYN: on open port 22 the sender answered our SYN-ACK with RST (half-open scan); real attacker 192.168.56.20: the probes came from card 08:00:27:f6:ba:fa, which is 192.168.56.20 (ARP, our packets)
+  shown 0.0103 s after the packet that triggered it
+tcp in 1013, tcp out 1018, arp 4, knocks 0 | decoded 2035 | kernel: 2035 packets, 0 dropped
+stopped: tcp in 1015, tcp out 1019, arp 4, knocks 0 | decoded 2038 | kernel: 2039 packets, 0 dropped

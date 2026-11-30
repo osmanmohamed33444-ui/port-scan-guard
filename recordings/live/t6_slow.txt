@@ -1,0 +1,143 @@
+receive buffer: 67108864 bytes
+tcp in 1, tcp out 1, arp 0, knocks 0 | decoded 2 | kernel: 2 packets, 0 dropped
+tcp in 2, tcp out 2, arp 0, knocks 0 | decoded 4 | kernel: 4 packets, 0 dropped
+tcp in 3, tcp out 4, arp 0, knocks 0 | decoded 7 | kernel: 7 packets, 0 dropped
+tcp in 4, tcp out 5, arp 0, knocks 0 | decoded 9 | kernel: 9 packets, 0 dropped
+tcp in 5, tcp out 6, arp 2, knocks 0 | decoded 13 | kernel: 13 packets, 0 dropped
+tcp in 6, tcp out 7, arp 2, knocks 0 | decoded 15 | kernel: 15 packets, 0 dropped
+tcp in 7, tcp out 9, arp 2, knocks 0 | decoded 18 | kernel: 18 packets, 0 dropped
+tcp in 8, tcp out 10, arp 2, knocks 0 | decoded 20 | kernel: 20 packets, 0 dropped
+tcp in 10, tcp out 12, arp 2, knocks 0 | decoded 24 | kernel: 24 packets, 0 dropped
+tcp in 11, tcp out 14, arp 4, knocks 0 | decoded 29 | kernel: 29 packets, 0 dropped
+tcp in 12, tcp out 15, arp 4, knocks 0 | decoded 31 | kernel: 31 packets, 0 dropped
+tcp in 15, tcp out 17, arp 4, knocks 0 | decoded 36 | kernel: 36 packets, 0 dropped
+tcp in 16, tcp out 19, arp 4, knocks 0 | decoded 39 | kernel: 39 packets, 0 dropped
+tcp in 17, tcp out 20, arp 4, knocks 0 | decoded 41 | kernel: 41 packets, 0 dropped
+tcp in 19, tcp out 22, arp 4, knocks 0 | decoded 45 | kernel: 45 packets, 0 dropped
+tcp in 20, tcp out 23, arp 8, knocks 0 | decoded 51 | kernel: 51 packets, 0 dropped
+tcp in 21, tcp out 24, arp 8, knocks 0 | decoded 53 | kernel: 53 packets, 0 dropped
+tcp in 24, tcp out 26, arp 8, knocks 0 | decoded 58 | kernel: 58 packets, 0 dropped
+tcp in 25, tcp out 27, arp 8, knocks 0 | decoded 60 | kernel: 60 packets, 0 dropped
+tcp in 26, tcp out 29, arp 8, knocks 0 | decoded 63 | kernel: 63 packets, 0 dropped
+tcp in 28, tcp out 31, arp 8, knocks 0 | decoded 67 | kernel: 67 packets, 0 dropped
+tcp in 29, tcp out 32, arp 10, knocks 0 | decoded 71 | kernel: 71 packets, 0 dropped
+tcp in 30, tcp out 33, arp 10, knocks 0 | decoded 73 | kernel: 73 packets, 0 dropped
+tcp in 32, tcp out 35, arp 10, knocks 0 | decoded 77 | kernel: 77 packets, 0 dropped
+tcp in 33, tcp out 36, arp 10, knocks 0 | decoded 79 | kernel: 79 packets, 0 dropped
+tcp in 34, tcp out 38, arp 10, knocks 0 | decoded 82 | kernel: 82 packets, 0 dropped
+tcp in 36, tcp out 40, arp 10, knocks 0 | decoded 86 | kernel: 86 packets, 0 dropped
+tcp in 37, tcp out 42, arp 14, knocks 0 | decoded 93 | kernel: 93 packets, 0 dropped
+tcp in 38, tcp out 44, arp 14, knocks 0 | decoded 96 | kernel: 96 packets, 0 dropped
+incident eec1786a: 192.168.56.20 (08:00:27:f6:ba:fa) high, confirmed, SYN, rules R3, 8 ports, last seen 15:20:10
+  possible scan: R3: 6 closed and 2 open ports, score 256 (scanner at 99); scan type SYN: on open ports 22, 8080 the sender answered our SYN-ACK with RST (half-open scan); real attacker 192.168.56.20: the probes came from card 08:00:27:f6:ba:fa, which is 192.168.56.20 (ARP, our packets)
+  shown 0.00773 s after the packet that triggered it
+tcp in 41, tcp out 48, arp 14, knocks 0 | decoded 103 | kernel: 103 packets, 0 dropped
+tcp in 42, tcp out 49, arp 14, knocks 0 | decoded 105 | kernel: 105 packets, 0 dropped
+tcp in 43, tcp out 50, arp 14, knocks 0 | decoded 107 | kernel: 107 packets, 0 dropped
+incident eec1786a: 192.168.56.20 (08:00:27:f6:ba:fa) high, confirmed, SYN, rules R3, 9 ports, last seen 15:20:25
+  possible scan: R3: 6 closed and 2 open ports, score 256 (scanner at 99); scan type SYN: on open ports 22, 8080 the sender answered our SYN-ACK with RST (half-open scan); real attacker 192.168.56.20: the probes came from card 08:00:27:f6:ba:fa, which is 192.168.56.20 (ARP, our packets)
+  shown 0.00342 s after the packet that triggered it
+tcp in 46, tcp out 55, arp 14, knocks 0 | decoded 115 | kernel: 115 packets, 0 dropped
+tcp in 47, tcp out 57, arp 16, knocks 0 | decoded 120 | kernel: 120 packets, 0 dropped
+incident eec1786a: 192.168.56.20 (08:00:27:f6:ba:fa) high, confirmed, SYN, rules R3, 10 ports, last seen 15:20:40
+  possible scan: R3: 6 closed and 2 open ports, score 256 (scanner at 99); scan type SYN: on open ports 22, 8080 the sender answered our SYN-ACK with RST (half-open scan); real attacker 192.168.56.20: the probes came from card 08:00:27:f6:ba:fa, which is 192.168.56.20 (ARP, our packets)
+  shown 0.0026 s after the packet that triggered it
+tcp in 49, tcp out 58, arp 16, knocks 0 | decoded 123 | kernel: 124 packets, 0 dropped
+tcp in 50, tcp out 60, arp 16, knocks 0 | decoded 126 | kernel: 126 packets, 0 dropped
+tcp in 51, tcp out 62, arp 18, knocks 0 | decoded 131 | kernel: 131 packets, 0 dropped
+incident eec1786a: 192.168.56.20 (08:00:27:f6:ba:fa) high, confirmed, SYN, rules R3, 10 ports, last seen 15:20:55
+  possible scan: R3: 6 closed and 2 open ports, score 256 (scanner at 99); scan type SYN: on open ports 22, 8080 the sender answered our SYN-ACK with RST (half-open scan); real attacker 192.168.56.20: the probes came from card 08:00:27:f6:ba:fa, which is 192.168.56.20 (ARP, our packets)
+  shown 0.00313 s after the packet that triggered it
+tcp in 54, tcp out 66, arp 18, knocks 0 | decoded 138 | kernel: 138 packets, 0 dropped
+tcp in 55, tcp out 67, arp 18, knocks 0 | decoded 140 | kernel: 140 packets, 0 dropped
+tcp in 56, tcp out 68, arp 20, knocks 0 | decoded 144 | kernel: 144 packets, 0 dropped
+incident eec1786a: 192.168.56.20 (08:00:27:f6:ba:fa) high, confirmed, SYN, rules R3, 11 ports, last seen 15:21:10
+  possible scan: R3: 6 closed and 2 open ports, score 256 (scanner at 99); scan type SYN: on open ports 22, 8080 the sender answered our SYN-ACK with RST (half-open scan); real attacker 192.168.56.20: the probes came from card 08:00:27:f6:ba:fa, which is 192.168.56.20 (ARP, our packets)
+  shown 0.00275 s after the packet that triggered it
+tcp in 59, tcp out 72, arp 20, knocks 0 | decoded 151 | kernel: 151 packets, 0 dropped
+tcp in 60, tcp out 74, arp 20, knocks 0 | decoded 154 | kernel: 154 packets, 0 dropped
+tcp in 61, tcp out 76, arp 20, knocks 0 | decoded 157 | kernel: 157 packets, 0 dropped
+incident eec1786a: 192.168.56.20 (08:00:27:f6:ba:fa) high, confirmed, SYN, rules R3, 12 ports, last seen 15:21:25
+  possible scan: R3: 6 closed and 2 open ports, score 256 (scanner at 99); scan type SYN: on open ports 22, 8080 the sender answered our SYN-ACK with RST (half-open scan); real attacker 192.168.56.20: the probes came from card 08:00:27:f6:ba:fa, which is 192.168.56.20 (ARP, our packets)
+  shown 0.00331 s after the packet that triggered it
+tcp in 64, tcp out 80, arp 20, knocks 0 | decoded 164 | kernel: 164 packets, 0 dropped
+tcp in 65, tcp out 82, arp 20, knocks 0 | decoded 167 | kernel: 167 packets, 0 dropped
+tcp in 66, tcp out 84, arp 24, knocks 0 | decoded 174 | kernel: 174 packets, 0 dropped
+incident eec1786a: 192.168.56.20 (08:00:27:f6:ba:fa) high, confirmed, SYN, rules R3, 13 ports, last seen 15:21:40
+  possible scan: R3: 6 closed and 2 open ports, score 256 (scanner at 99); scan type SYN: on open ports 22, 8080 the sender answered our SYN-ACK with RST (half-open scan); real attacker 192.168.56.20: the probes came from card 08:00:27:f6:ba:fa, which is 192.168.56.20 (ARP, our packets)
+  shown 0.00292 s after the packet that triggered it
+tcp in 69, tcp out 89, arp 24, knocks 0 | decoded 182 | kernel: 182 packets, 0 dropped
+tcp in 70, tcp out 91, arp 24, knocks 0 | decoded 185 | kernel: 185 packets, 0 dropped
+tcp in 71, tcp out 93, arp 24, knocks 0 | decoded 188 | kernel: 188 packets, 0 dropped
+incident eec1786a: 192.168.56.20 (08:00:27:f6:ba:fa) high, confirmed, SYN, rules R3, 14 ports, last seen 15:21:55
+  possible scan: R3: 6 closed and 2 open ports, score 256 (scanner at 99); scan type SYN: on open ports 22, 8080 the sender answered our SYN-ACK with RST (half-open scan); real attacker 192.168.56.20: the probes came from card 08:00:27:f6:ba:fa, which is 192.168.56.20 (ARP, our packets)
+  shown 0.00321 s after the packet that triggered it
+tcp in 74, tcp out 97, arp 24, knocks 0 | decoded 195 | kernel: 195 packets, 0 dropped
+tcp in 75, tcp out 98, arp 24, knocks 0 | decoded 197 | kernel: 197 packets, 0 dropped
+tcp in 76, tcp out 100, arp 26, knocks 0 | decoded 202 | kernel: 202 packets, 0 dropped
+incident eec1786a: 192.168.56.20 (08:00:27:f6:ba:fa) high, confirmed, SYN, rules R3, 15 ports, last seen 15:22:10
+  possible scan: R3: 6 closed and 2 open ports, score 256 (scanner at 99); scan type SYN: on open ports 22, 8080 the sender answered our SYN-ACK with RST (half-open scan); real attacker 192.168.56.20: the probes came from card 08:00:27:f6:ba:fa, which is 192.168.56.20 (ARP, our packets)
+  shown 0.0029 s after the packet that triggered it
+tcp in 79, tcp out 105, arp 26, knocks 0 | decoded 210 | kernel: 210 packets, 0 dropped
+tcp in 80, tcp out 107, arp 26, knocks 0 | decoded 213 | kernel: 213 packets, 0 dropped
+tcp in 81, tcp out 109, arp 28, knocks 0 | decoded 218 | kernel: 218 packets, 0 dropped
+incident eec1786a: 192.168.56.20 (08:00:27:f6:ba:fa) high, confirmed, SYN, rules R3, 16 ports, last seen 15:22:25
+  possible scan: R3: 6 closed and 2 open ports, score 256 (scanner at 99); scan type SYN: on open ports 22, 8080 the sender answered our SYN-ACK with RST (half-open scan); real attacker 192.168.56.20: the probes came from card 08:00:27:f6:ba:fa, which is 192.168.56.20 (ARP, our packets)
+  shown 0.00321 s after the packet that triggered it
+tcp in 84, tcp out 114, arp 28, knocks 0 | decoded 226 | kernel: 226 packets, 0 dropped
+tcp in 85, tcp out 115, arp 28, knocks 0 | decoded 228 | kernel: 228 packets, 0 dropped
+tcp in 86, tcp out 116, arp 30, knocks 0 | decoded 232 | kernel: 232 packets, 0 dropped
+incident eec1786a: 192.168.56.20 (08:00:27:f6:ba:fa) high, confirmed, SYN, rules R3, 17 ports, last seen 15:22:40
+  possible scan: R3: 6 closed and 2 open ports, score 256 (scanner at 99); scan type SYN: on open ports 22, 8080 the sender answered our SYN-ACK with RST (half-open scan); real attacker 192.168.56.20: the probes came from card 08:00:27:f6:ba:fa, which is 192.168.56.20 (ARP, our packets)
+  shown 0.00321 s after the packet that triggered it
+tcp in 89, tcp out 121, arp 30, knocks 0 | decoded 240 | kernel: 240 packets, 0 dropped
+tcp in 90, tcp out 123, arp 30, knocks 0 | decoded 243 | kernel: 243 packets, 0 dropped
+tcp in 91, tcp out 124, arp 30, knocks 0 | decoded 245 | kernel: 245 packets, 0 dropped
+incident eec1786a: 192.168.56.20 (08:00:27:f6:ba:fa) high, confirmed, SYN, rules R3, 18 ports, last seen 15:22:55
+  possible scan: R3: 6 closed and 2 open ports, score 256 (scanner at 99); scan type SYN: on open ports 22, 8080 the sender answered our SYN-ACK with RST (half-open scan); real attacker 192.168.56.20: the probes came from card 08:00:27:f6:ba:fa, which is 192.168.56.20 (ARP, our packets)
+  shown 0.00318 s after the packet that triggered it
+tcp in 94, tcp out 128, arp 30, knocks 0 | decoded 252 | kernel: 252 packets, 0 dropped
+tcp in 95, tcp out 129, arp 30, knocks 0 | decoded 254 | kernel: 254 packets, 0 dropped
+tcp in 96, tcp out 130, arp 34, knocks 0 | decoded 260 | kernel: 260 packets, 0 dropped
+incident eec1786a: 192.168.56.20 (08:00:27:f6:ba:fa) high, confirmed, SYN, rules R3, 19 ports, last seen 15:23:10
+  possible scan: R3: 6 closed and 2 open ports, score 256 (scanner at 99); scan type SYN: on open ports 22, 8080 the sender answered our SYN-ACK with RST (half-open scan); real attacker 192.168.56.20: the probes came from card 08:00:27:f6:ba:fa, which is 192.168.56.20 (ARP, our packets)
+  shown 0.00316 s after the packet that triggered it
+tcp in 99, tcp out 134, arp 34, knocks 0 | decoded 267 | kernel: 267 packets, 0 dropped
+tcp in 100, tcp out 135, arp 34, knocks 0 | decoded 269 | kernel: 269 packets, 0 dropped
+tcp in 101, tcp out 136, arp 34, knocks 0 | decoded 271 | kernel: 271 packets, 0 dropped
+incident eec1786a: 192.168.56.20 (08:00:27:f6:ba:fa) high, confirmed, SYN, rules R3, 20 ports, last seen 15:23:25
+  possible scan: R3: 6 closed and 2 open ports, score 256 (scanner at 99); scan type SYN: on open ports 22, 8080 the sender answered our SYN-ACK with RST (half-open scan); real attacker 192.168.56.20: the probes came from card 08:00:27:f6:ba:fa, which is 192.168.56.20 (ARP, our packets)
+  shown 0.00287 s after the packet that triggered it
+tcp in 104, tcp out 140, arp 34, knocks 0 | decoded 278 | kernel: 278 packets, 0 dropped
+tcp in 105, tcp out 141, arp 36, knocks 0 | decoded 282 | kernel: 282 packets, 0 dropped
+tcp in 106, tcp out 143, arp 36, knocks 0 | decoded 285 | kernel: 285 packets, 0 dropped
+incident eec1786a: 192.168.56.20 (08:00:27:f6:ba:fa) high, confirmed, SYN, rules R3, 20 ports, last seen 15:23:40
+  possible scan: R3: 6 closed and 2 open ports, score 256 (scanner at 99); scan type SYN: on open ports 22, 8080 the sender answered our SYN-ACK with RST (half-open scan); real attacker 192.168.56.20: the probes came from card 08:00:27:f6:ba:fa, which is 192.168.56.20 (ARP, our packets)
+  shown 0.00365 s after the packet that triggered it
+tcp in 109, tcp out 147, arp 36, knocks 0 | decoded 292 | kernel: 292 packets, 0 dropped
+tcp in 110, tcp out 148, arp 38, knocks 0 | decoded 296 | kernel: 296 packets, 0 dropped
+tcp in 111, tcp out 150, arp 38, knocks 0 | decoded 299 | kernel: 299 packets, 0 dropped
+incident eec1786a: 192.168.56.20 (08:00:27:f6:ba:fa) high, confirmed, SYN, rules R3, 21 ports, last seen 15:23:55
+  possible scan: R3: 6 closed and 2 open ports, score 256 (scanner at 99); scan type SYN: on open ports 22, 8080 the sender answered our SYN-ACK with RST (half-open scan); real attacker 192.168.56.20: the probes came from card 08:00:27:f6:ba:fa, which is 192.168.56.20 (ARP, our packets)
+  shown 0.00308 s after the packet that triggered it
+tcp in 114, tcp out 155, arp 38, knocks 0 | decoded 307 | kernel: 307 packets, 0 dropped
+tcp in 115, tcp out 156, arp 40, knocks 0 | decoded 311 | kernel: 311 packets, 0 dropped
+tcp in 116, tcp out 158, arp 40, knocks 0 | decoded 314 | kernel: 314 packets, 0 dropped
+incident eec1786a: 192.168.56.20 (08:00:27:f6:ba:fa) high, confirmed, SYN, rules R3, 22 ports, last seen 15:24:10
+  possible scan: R3: 6 closed and 2 open ports, score 256 (scanner at 99); scan type SYN: on open ports 22, 8080 the sender answered our SYN-ACK with RST (half-open scan); real attacker 192.168.56.20: the probes came from card 08:00:27:f6:ba:fa, which is 192.168.56.20 (ARP, our packets)
+  shown 0.00292 s after the packet that triggered it
+tcp in 119, tcp out 162, arp 40, knocks 0 | decoded 321 | kernel: 321 packets, 0 dropped
+tcp in 120, tcp out 164, arp 40, knocks 0 | decoded 324 | kernel: 324 packets, 0 dropped
+tcp in 121, tcp out 165, arp 40, knocks 0 | decoded 326 | kernel: 326 packets, 0 dropped
+tcp in 122, tcp out 166, arp 40, knocks 0 | decoded 328 | kernel: 328 packets, 0 dropped
+tcp in 123, tcp out 167, arp 40, knocks 0 | decoded 330 | kernel: 330 packets, 0 dropped
+tcp in 124, tcp out 168, arp 40, knocks 0 | decoded 332 | kernel: 332 packets, 0 dropped
+tcp in 125, tcp out 170, arp 40, knocks 0 | decoded 335 | kernel: 335 packets, 0 dropped
+tcp in 126, tcp out 171, arp 40, knocks 0 | decoded 337 | kernel: 337 packets, 0 dropped
+tcp in 127, tcp out 173, arp 40, knocks 0 | decoded 340 | kernel: 340 packets, 0 dropped
+tcp in 128, tcp out 174, arp 40, knocks 0 | decoded 342 | kernel: 342 packets, 0 dropped
+tcp in 129, tcp out 175, arp 40, knocks 0 | decoded 344 | kernel: 344 packets, 0 dropped
+tcp in 130, tcp out 176, arp 40, knocks 0 | decoded 346 | kernel: 346 packets, 0 dropped
+tcp in 131, tcp out 177, arp 40, knocks 0 | decoded 348 | kernel: 348 packets, 0 dropped
+tcp in 132, tcp out 178, arp 40, knocks 0 | decoded 350 | kernel: 350 packets, 0 dropped
+stopped: tcp in 134, tcp out 179, arp 40, knocks 0 | decoded 353 | kernel: 354 packets, 0 dropped

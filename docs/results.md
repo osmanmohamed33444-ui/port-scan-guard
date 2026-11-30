@@ -2,8 +2,8 @@
 
 What Role A's detector found in tests T1 to T9 of the work plan (docs/work-plan.md), for the report and the presentation.
 
-- The part between the two comment lines below is written by `python -m tools.measure` (from the repo root, no root needed, about 2 minutes). Rerun it after any change to the detection code instead of editing it by hand.
-- "replay" rows come from the recordings in recordings/ (made on 2026-11-26; recordings/README.md says what each one holds). "live" rows come from the same tests run live and recorded into recordings/live/ (see "Live runs").
+- The part between the two comment lines below is written by `python -m tools.measure` (from the repo root, no root needed, about 3 minutes). Rerun it after any change to the detection code instead of editing it by hand.
+- "replay" rows come from the recordings in recordings/ (made on 2026-11-26; recordings/README.md says what each one holds). "live" rows come from the same tests run live on 2026-11-30 and recorded into recordings/live/ (see "Live runs").
 - Everything outside those two lines is written by hand: the live notes and the limits.
 
 <!-- written by python -m tools.measure: don't edit by hand, rerun it -->
@@ -39,27 +39,27 @@ Watch mode, no knocks, config.yaml as it is: r1.min_ports 15, r1.window_seconds 
 | Test | Run | Expected | R1 fast | R2 stealth | R3 TRW | Incidents (publishes) | Result |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | T1 web | replay | No scan alert | – (at most 1 port in 10 s) | – | – (score 0.25) | 0 | as expected |
-|  | live |  | not run yet |  |  |  |  |
+|  | live |  | – (at most 1 port in 10 s) | – | – (score 0.25) | 0 | as expected |
 | T2 SSH | replay | No scan alert | – (at most 1 port in 10 s) | – | – (score 0.25) | 0 | as expected |
-|  | live |  | not run yet |  |  |  |  |
+|  | live |  | – (at most 1 port in 10 s) | – | – (score 0.25) | 0 | as expected |
 | T3 SYN | replay | R1 + R3 alert, labeled SYN scan | probe 15, 13.9 ms | – | probe 5, 2.99 ms | 1 (4) | as expected |
-|  | live |  | not run yet |  |  |  |  |
+|  | live |  | probe 15, 20.1 ms | – | probe 4, 4.9 ms | 1 (4) | as expected |
 | T4 connect | replay | R1 + R3 alert, labeled full-connection scan | probe 15, 16.7 ms | – | probe 4, 3.03 ms | 1 (4) | as expected |
-|  | live |  | not run yet |  |  |  |  |
+|  | live |  | probe 15, 8.11 ms | – | probe 4, 0.908 ms | 1 (4) | as expected |
 | T5 NULL | replay | R2 alert, labeled NULL | probe 15, 18 ms | probe 1, 0 ms | probe 5, 3.74 ms | 1 (4) | as expected (R1 and R3 also fired) |
-|  | live |  | not run yet |  |  |  |  |
+|  | live |  | probe 15, 25.7 ms | probe 1, 0 ms | probe 4, 2.82 ms | 1 (4) | as expected (R1 and R3 also fired) |
 | T5 FIN | replay | R2 alert, labeled FIN | probe 15, 14.1 ms | probe 1, 0 ms | probe 6, 3.47 ms | 1 (4) | as expected (R1 and R3 also fired) |
-|  | live |  | not run yet |  |  |  |  |
+|  | live |  | probe 15, 24.2 ms | probe 1, 0 ms | probe 6, 5.14 ms | 1 (4) | as expected (R1 and R3 also fired) |
 | T5 Xmas | replay | R2 alert, labeled Xmas | probe 15, 40.1 ms | probe 1, 0 ms | probe 5, 14.1 ms | 1 (4) | as expected (R1 and R3 also fired) |
-|  | live |  | not run yet |  |  |  |  |
+|  | live |  | probe 15, 20.8 ms | probe 1, 0 ms | probe 4, 4.52 ms | 1 (4) | as expected (R1 and R3 also fired) |
 | T6 slow | replay | R1 misses it, R3 catches it | – | – | probe 8, 105 s | 1 (17) | as expected |
-|  | live |  | not run yet |  |  |  |  |
+|  | live |  | – | – | probe 8, 105 s | 1 (17) | as expected |
 | T7 decoy | replay | One incident naming the real attacker; decoys listed, not blamed | probe 155 (15 ports), 173 ms (for 11 addresses) | – | probe 35 (4 ports), 38.8 ms | 1 (4) | as expected |
-|  | live |  | not run yet |  |  |  |  |
+|  | live |  | probe 155 (15 ports), 145 ms (for 11 addresses) | – | probe 36 (4 ports), 40.6 ms | 1 (4) | as expected |
 | T8 spoofed | replay | Flagged as spoofed; that machine is not blamed | probe 15, 62.1 ms | – | probe 4, 10.7 ms | 1 (3) | as expected |
-|  | live |  | not run yet |  |  |  |  |
+|  | live |  | probe 15, 61.4 ms | – | probe 4, 13.5 ms | 1 (3) | as expected |
 | T9 repeated | replay | One merged incident, not dozens of alerts | probe 15, 15.4 ms | – | probe 4, 2.16 ms | 1 (5) | as expected |
-|  | live |  | not run yet |  |  |  |  |
+|  | live |  | probe 15, 18.2 ms | – | probe 6, 6.18 ms | 1 (8) | as expected |
 
 ## 2. Detection speed
 
@@ -68,23 +68,23 @@ First alert: the incident's first publish, with its rules and severity then. Con
 | Test | Run | First alert | Confirmed | Whole scan |
 | --- | --- | --- | --- | --- |
 | T3 SYN | replay | probe 5, 2.99 ms: R3 (high) | the same | 1000 probes in 1.4 s |
-|  | live | not run yet |  |  |
+|  | live | probe 4, 4.9 ms: R3 (high) | the same | 1000 probes in 1.56 s |
 | T4 connect | replay | probe 4, 3.03 ms: R3 (high) | the same | 1000 probes in 1.23 s |
-|  | live | not run yet |  |  |
+|  | live | probe 4, 0.908 ms: R3 (high) | the same | 1000 probes in 512 ms |
 | T5 NULL | replay | probe 1, 0 ms: R2 (medium) | probe 5, 3.74 ms: R2 + R3 | 1001 probes (1000 ports) in 2.36 s |
-|  | live | not run yet |  |  |
+|  | live | probe 1, 0 ms: R2 (medium) | probe 4, 2.82 ms: R2 + R3 | 1001 probes (1000 ports) in 2.44 s |
 | T5 FIN | replay | probe 1, 0 ms: R2 (medium) | probe 6, 3.47 ms: R2 + R3 | 1001 probes (1000 ports) in 2.34 s |
-|  | live | not run yet |  |  |
+|  | live | probe 1, 0 ms: R2 (medium) | probe 6, 5.14 ms: R2 + R3 | 1001 probes (1000 ports) in 2.41 s |
 | T5 Xmas | replay | probe 1, 0 ms: R2 (medium) | probe 5, 14.1 ms: R2 + R3 | 1001 probes (1000 ports) in 2.27 s |
-|  | live | not run yet |  |  |
+|  | live | probe 1, 0 ms: R2 (medium) | probe 4, 4.52 ms: R2 + R3 | 1001 probes (1000 ports) in 2.47 s |
 | T6 slow | replay | probe 8, 105 s: R3 (high) | the same | 24 probes (22 ports) in 345 s |
-|  | live | not run yet |  |  |
+|  | live | probe 8, 105 s: R3 (high) | the same | 24 probes (22 ports) in 345 s |
 | T7 decoy | replay | probe 35 (4 ports), 38.8 ms: R3 (high) | the same | 11000 probes (1000 ports) in 8.83 s |
-|  | live | not run yet |  |  |
+|  | live | probe 36 (4 ports), 40.6 ms: R3 (high) | the same | 11000 probes (1000 ports) in 9.47 s |
 | T8 spoofed | replay | probe 4, 10.7 ms: R3 (high) | the same | 30 probes in 125 ms |
-|  | live | not run yet |  |  |
+|  | live | probe 4, 13.5 ms: R3 (high) | the same | 30 probes in 128 ms |
 | T9 repeated | replay | probe 4, 2.16 ms: R3 (high) | the same | 4000 probes (1000 ports) in 14.4 s |
-|  | live | not run yet |  |  |
+|  | live | probe 6, 6.18 ms: R3 (high) | the same | 16000 probes (1000 ports) in 69.9 s |
 
 ## 3. Scan type and unmasking
 
@@ -93,23 +93,23 @@ Scan type: the label at the first alert, and each later label from the probe it 
 | Test | Run | Expected type | Scan type | Attacker named | Decoys | Spoofed | Innocent blamed |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | T3 SYN | replay | SYN | UNKNOWN at the first alert, then SYN from probe 10 (9.99 ms) | 192.168.56.20 in all 4 publishes | none claimed | no | none |
-|  | live |  | not run yet |  |  |  |  |
+|  | live |  | UNKNOWN at the first alert, then SYN from probe 15 (20.1 ms) | 192.168.56.20 in all 4 publishes | none claimed | no | none |
 | T4 connect | replay | CONNECT | UNKNOWN at the first alert, then CONNECT from probe 28 (35.4 ms) | 192.168.56.20 in all 4 publishes | none claimed | no | none |
-|  | live |  | not run yet |  |  |  |  |
+|  | live |  | UNKNOWN at the first alert, then CONNECT from probe 28 (17.1 ms) | 192.168.56.20 in all 4 publishes | none claimed | no | none |
 | T5 NULL | replay | NULL | NULL in every publish | 192.168.56.20 in all 4 publishes | none claimed | no | none |
-|  | live |  | not run yet |  |  |  |  |
+|  | live |  | NULL in every publish | 192.168.56.20 in all 4 publishes | none claimed | no | none |
 | T5 FIN | replay | FIN | FIN in every publish | 192.168.56.20 in all 4 publishes | none claimed | no | none |
-|  | live |  | not run yet |  |  |  |  |
+|  | live |  | FIN in every publish | 192.168.56.20 in all 4 publishes | none claimed | no | none |
 | T5 Xmas | replay | XMAS | XMAS in every publish | 192.168.56.20 in all 4 publishes | none claimed | no | none |
-|  | live |  | not run yet |  |  |  |  |
+|  | live |  | XMAS in every publish | 192.168.56.20 in all 4 publishes | none claimed | no | none |
 | T6 slow | replay | SYN | SYN in every publish | 192.168.56.20 in all 17 publishes | none claimed | no | none |
-|  | live |  | not run yet |  |  |  |  |
+|  | live |  | SYN in every publish | 192.168.56.20 in all 17 publishes | none claimed | no | none |
 | T7 decoy | replay | SYN | UNKNOWN at the first alert, then SYN from probe 135 (159 ms) | 192.168.56.20 in all 4 publishes | 10 of 10 listed | no | none |
-|  | live |  | not run yet |  |  |  |  |
+|  | live |  | UNKNOWN at the first alert, then SYN from probe 191 (177 ms) | 192.168.56.20 in all 4 publishes | 10 of 10 listed | no | none |
 | T8 spoofed | replay | UNKNOWN | UNKNOWN in every publish | 192.168.56.20 in all 3 publishes | 1 of 1 listed (192.168.56.1) | yes | none |
-|  | live |  | not run yet |  |  |  |  |
+|  | live |  | UNKNOWN in every publish | 192.168.56.20 in all 3 publishes | 1 of 1 listed (192.168.56.1) | yes | none |
 | T9 repeated | replay | SYN | UNKNOWN at the first alert, then SYN from probe 18 (18.2 ms) | 192.168.56.20 in all 5 publishes | none claimed | no | none |
-|  | live |  | not run yet |  |  |  |  |
+|  | live |  | SYN in every publish | 192.168.56.20 in all 8 publishes | none claimed | no | none |
 
 ## 4. T6: simple counter (R1) vs TRW (R3)
 
@@ -121,7 +121,8 @@ The same slow scan through both rules. R1's count and R3's score are read from t
 | Fires at | 15 ports | score 99 |
 | replay: highest value | 1 port | 256 |
 | replay: result | missed | fired at probe 8, 105 s |
-| live: result | not run yet |  |
+| live: highest value | 1 port | 256 |
+| live: result | missed | fired at probe 8, 105 s |
 | With a longer window (replay) | from window_seconds 211 on: fired at probe 16 (15 ports), 225 s | – |
 
 ### T6 replay, probe by probe
@@ -155,7 +156,32 @@ The same slow scan through both rules. R1's count and R3's score are read from t
 
 ### T6 live, probe by probe
 
-not run yet
+| Probe | Seconds | Port | Our answer | R1: ports in the last 10 s | R3 score |
+| --- | --- | --- | --- | --- | --- |
+| 1 | 0.0 | 21 | closed | 1 | 4 |
+| 2 | 15.0 | 8080 | open | 1 | 1 |
+| 3 | 30.0 | 23 | closed | 1 | 4 |
+| 4 | 45.0 | 22 | open | 1 | 1 |
+| 5 | 60.1 | 25 | closed | 1 | 4 |
+| 6 | 75.1 | 20 | closed | 1 | 16 |
+| 7 | 90.1 | 31 | closed | 1 | 64 |
+| 8 | 105.1 | 24 | closed | 1 | 256: scanner, final |
+| 9 | 120.1 | 36 | closed | 1 | decided |
+| 10 | 135.1 | 40 | closed | 1 | decided |
+| 11 | 150.1 | 21 | repeat | 1 | decided |
+| 12 | 165.1 | 26 | closed | 1 | decided |
+| 13 | 180.1 | 29 | closed | 1 | decided |
+| 14 | 195.2 | 33 | closed | 1 | decided |
+| 15 | 210.2 | 27 | closed | 1 | decided |
+| 16 | 225.2 | 32 | closed | 1 | decided |
+| 17 | 240.2 | 28 | closed | 1 | decided |
+| 18 | 255.2 | 34 | closed | 1 | decided |
+| 19 | 270.2 | 30 | closed | 1 | decided |
+| 20 | 285.2 | 35 | closed | 1 | decided |
+| 21 | 300.3 | 39 | closed | 1 | decided |
+| 22 | 315.3 | 21 | repeat | 1 | decided |
+| 23 | 330.3 | 37 | closed | 1 | decided |
+| 24 | 345.3 | 38 | closed | 1 | decided |
 
 ## 5. Changing the R1 limits
 
@@ -196,14 +222,14 @@ One value at a time, in a deep copy of the config in memory (config.yaml is only
 
 Each live test is a recorded test run again with Kali while the program runs live. The human runs these commands, because they need sudo:
 
-1. Once: `mkdir -p recordings/live`
+1. Once: `mkdir -p recordings/live`. Close VS Code's remote connection until all tests are done: it sends traffic on the lab network.
 2. Terminal 1 on Ubuntu, the A1 command with the test's file name from recordings/, for example: `sudo tcpdump -i enp0s8 -s 96 -Z $USER -w recordings/live/t3_syn.pcap tcp or arp`
-3. Terminal 2: a fresh `sudo .venv/bin/python main.py` for every test, because nothing resets during a run.
+3. Terminal 2: a fresh main.py for every test, because nothing resets during a run, with its output saved next to the recording under the same name: `sudo .venv/bin/python -u main.py 2>&1 | tee -i recordings/live/t3_syn.txt` (`-u` prints each line at once; `tee -i` keeps saving through Ctrl+C, so the "stopped:" line is saved too).
 4. Run the test as recordings/README.md describes it, from Kali (from Windows for T2). For T7, unplug the NAT adapters first.
-5. Ctrl+C in terminal 2, then in terminal 1, and copy the numbers below from main.py's output.
+5. Wait until main.py has printed the incident's last update, with its "shown ..." line. After a big scan (T7, T9) that takes up to a minute while it catches up. Then Ctrl+C in terminal 2, then in terminal 1.
 6. When all are done: `python -m tools.measure` fills in the live rows above from recordings/live/.
 
-What only a live run shows, copied by hand from main.py's output:
+What only a live run shows, from main.py's output (recordings/live/, the .txt file of each test):
 - **Kernel drops**: the "dropped" count in the "stopped:" line that main.py prints at Ctrl+C.
 - **First alert shown after**: the "shown ... after the packet that triggered it" line under the first incident main.py prints.
 - **Confirmed shown after**: the same line under the first incident that says "confirmed" (often the same incident).
@@ -211,27 +237,29 @@ What only a live run shows, copied by hand from main.py's output:
 
 | Test | Date | Kernel drops | First alert shown after | Confirmed shown after | Same as the live rows | Notes |
 |---|---|---|---|---|---|---|
-| T1 web | | | | | | |
-| T2 SSH | | | | | | |
-| T3 SYN | | | | | | |
-| T4 connect | | | | | | |
-| T5 NULL | | | | | | |
-| T5 FIN | | | | | | |
-| T5 Xmas | | | | | | |
-| T6 slow | | | | | | |
-| T7 decoy | | | | | | |
-| T8 spoofed | | | | | | |
-| T9 repeated | | | | | | |
+| T1 web | 2026-11-30 | 0 | | | yes | 50 visits, no alert. |
+| T2 SSH | 2026-11-30 | 0 | | | yes | One new login from Windows, again ended by Windows' RST; no alert. |
+| T3 SYN | 2026-11-30 | 0 | 0.106 s | 0.106 s | yes | R3 at probe 4 (the recording: 5). |
+| T4 connect | 2026-11-30 | 0 | 0.0944 s | 0.0944 s | yes | CONNECT from probe 28, as in the recording. Ctrl+C cut off the last update (see below). |
+| T5 NULL | 2026-11-30 | 0 | 0.006 s | 0.054 s | yes | R2 alone at probe 1 (medium), confirmed with R3 at probe 4. Ctrl+C cut off the last update. |
+| T5 FIN | 2026-11-30 | 0 | 0.0158 s | 0.1 s | yes | Confirmed with R3 at probe 6. |
+| T5 Xmas | 2026-11-30 | 0 | 0.00837 s | 0.154 s | yes | Confirmed with R3 at probe 4. |
+| T6 slow | 2026-11-30 | 0 | 0.00773 s | 0.00773 s | yes | R1 missed it again; R3 at probe 8, 105 s after the first probe, as in the recording. |
+| T7 decoy | 2026-11-30 | 0 | 0.176 s | 0.176 s | yes | 12,000 packets in 9.5 s; the 1000-port update was shown 8.16 s after its packet (limit 1 below). A first try was stopped before main.py had caught up, so the test was run again. |
+| T8 spoofed | 2026-11-30 | 0 | 0.0276 s | 0.0276 s | yes | Spoofed; 192.168.56.20 named from Kali's ARP request, Windows not blamed. |
+| T9 repeated | 2026-11-30 | 0 | 0.128 s | 0.128 s | yes | The line of 4 scans ran 4 times: 16 nmap runs in four groups, 27, 5 and 5 s apart, still one incident (8 publishes). R1 started a new burst after the 27 s pause, in the same incident. Updates were shown up to 7.6 s after their packet. |
 
 For T1 and T2 the two alert columns stay empty unless there is a false alarm.
 
+**Ctrl+C during an update.** In T4 and T5 NULL, Ctrl+C came while main.py was printing the incident's last update, so that update has no "shown" line and the "stopped:" line follows it on the same line. Pressing Ctrl+C sends a packet over the SSH session, and that packet most likely triggered the held-back update itself. No number above depends on it, but main.py should stop between records before Role B's parts run inside alerts.publish (docs/progress.md, "Still open").
+
 ## What our recordings can't show
 
-1. **When an alert appears on screen.** All times above are packet times: the moment the evidence was complete in the traffic. Live, Scapy decodes about 400 to 500 packets a second here (A2), so an alert appears later. At that rate, working through T7's 12,000 packets would take about half a minute (an estimate, not a measurement). main.py now prints this delay with each live incident (see "Live runs"). How long Fight back takes to block is Role B's T15 and T16.
-2. **Lost packets.** A recording is complete. Only a live run can lose packets, and main.py's "stopped:" line counts them.
-3. **One run per test.** nmap shuffles the port order, so the probe where R3 decides changes from run to run. From the rule itself (worked out, not measured): R3 says "scanner" once it has seen 4 more closed than open first tries (4^4 = 256 reaches 99, 4^3 = 64 does not). With only port 22 open in ports 1 to 1000, that takes 4 to 6 ports. With 22 and 8080 open, as in T6, it takes 4 to 8. Our T6 recording happened to have the slowest order (both open ports came before the decision), so R3 needed 8 probes and 105 s instead of the work plan's "roughly one minute".
+1. **When an alert appears on screen.** All times above are packet times: the moment the evidence was complete in the traffic. The live runs measured how much later main.py showed it (see "Live runs"): every first alert appeared 0.006 to 0.18 s after its packet. Big floods are slower. While T7's 12,000 packets arrived in 9.5 s, Ubuntu's one CPU was busy receiving them and the detector decoded only about 100 packets a second; once the flood stopped it decoded about 800 a second. It fell about 11 s behind and had caught up 9 to 14 s after the scan ended (worked out from main.py's summary line every 5 seconds). So an incident's later updates came late (T7: 8.16 s, T9: up to 7.6 s), but not its first alert, which needs only the scan's first packets. How long Fight back takes to block is Role B's T15 and T16.
+2. **Lost packets.** A recording is complete. Only a live run can lose packets, and main.py's "stopped:" line counts them. None of the 11 live runs lost one: the 64 MB receive buffer (A2) held every backlog, the largest about 9,500 packets, in T7.
+3. **Two runs per test.** nmap shuffles the port order, so the probe where R3 decides changes from run to run; in our runs it was after 4 to 6 ports in every scan but T6. From the rule itself (worked out, not measured): R3 says "scanner" once it has seen 4 more closed than open first tries (4^4 = 256 reaches 99, 4^3 = 64 does not). With only port 22 open in ports 1 to 1000, that takes 4 to 6 ports. With 22 and 8080 open, as in T6, it takes 4 to 8. But nmap doesn't shuffle all ports alike: it tries a set of well-known ports first, shuffled only among themselves. In the six 1000-port scans we checked, the first 20 probes were always the same 20 ports (21, 22, 23, 25, 53, 80, 110 and so on), and both T6 runs began with 21, 22, 23, 25 and 8080. So against nmap, T6's two open ports always come before the decision and R3 needs exactly 8 probes: 105 s at one probe every 15 s, in both runs, instead of the work plan's "roughly one minute".
 4. **Thin normal traffic.** T1 and T2 touch one port each, so only min_ports 1 makes them raise an alarm, and the false-alarm cost of lower R1 limits or a longer window can't be measured. Neither has a normal user who tries 4 different closed ports, which R3 would call a scanner and confirm. Our result is "no false alarm in two simple cases", not a false-alarm rate.
-5. **No scan that only R1 catches.** In every recording R3 fires before R1: after 4 to 8 ports, where R1 needs 15. R1's own case, a scan of mostly open or unanswered ports, is tested only with hand-made records (tests/test_alerts.py).
+5. **No scan that only R1 catches.** In every recording and live run R3 fires before R1: after 4 to 8 ports, where R1 needs 15. R1's own case, a scan of mostly open or unanswered ports, is tested only with hand-made records (tests/test_alerts.py).
 6. **Unmasking was recorded once for each case.** T7's ten decoys all lie outside 192.168.56.0/24, and T8 is 30 Scapy probes that claim one address. Decoys inside the lab network and forged ARP are tested only with hand-made records (tests/test_unmask.py). A faked MAC and nmap's idle scan were not recorded at all.
 7. **Watch mode only.** The recordings hold no knocks (tcpdump's filter was "tcp or arp"), so a Hide-mode replay can only mean "nobody knocked". Hide and Fight back are Role B's live tests, T10 to T18.
 8. **One test per file, from a fresh start.** Several tests in one long run aren't measured: nothing resets during a run (A4), which is also why each live test starts a fresh main.py. T6 covers 22 ports in 6 minutes, not the 4-hour scan of 1000 ports. R3's decision doesn't depend on the length of the scan, only on its first ports.

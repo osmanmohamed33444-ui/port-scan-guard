@@ -1,0 +1,12 @@
+receive buffer: 67108864 bytes
+tcp in 1, tcp out 2, arp 0, knocks 0 | decoded 3 | kernel: 3 packets, 0 dropped
+tcp in 2, tcp out 3, arp 0, knocks 0 | decoded 5 | kernel: 5 packets, 0 dropped
+tcp in 14, tcp out 16, arp 0, knocks 0 | decoded 30 | kernel: 30 packets, 0 dropped
+tcp in 19, tcp out 25, arp 0, knocks 0 | decoded 44 | kernel: 44 packets, 0 dropped
+tcp in 20, tcp out 26, arp 0, knocks 0 | decoded 46 | kernel: 46 packets, 0 dropped
+tcp in 130, tcp out 135, arp 0, knocks 0 | decoded 265 | kernel: 265 packets, 0 dropped
+tcp in 171, tcp out 173, arp 0, knocks 0 | decoded 344 | kernel: 344 packets, 0 dropped
+tcp in 172, tcp out 174, arp 0, knocks 0 | decoded 346 | kernel: 346 packets, 0 dropped
+tcp in 173, tcp out 175, arp 0, knocks 0 | decoded 348 | kernel: 348 packets, 0 dropped
+tcp in 174, tcp out 176, arp 0, knocks 0 | decoded 350 | kernel: 350 packets, 0 dropped
+stopped: tcp in 175, tcp out 178, arp 0, knocks 0 | decoded 353 | kernel: 355 packets, 0 dropped

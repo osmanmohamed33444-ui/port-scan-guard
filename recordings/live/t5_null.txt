@@ -1,0 +1,16 @@
+receive buffer: 67108864 bytes
+tcp in 1, tcp out 1, arp 0, knocks 0 | decoded 2 | kernel: 2 packets, 0 dropped
+tcp in 2, tcp out 3, arp 0, knocks 0 | decoded 5 | kernel: 5 packets, 0 dropped
+incident 267089c1: 192.168.56.20 (08:00:27:f6:ba:fa) medium, NULL, rules R2, 1 ports, last seen 15:11:56
+  possible scan: R2: 1 NULL probe (no flags) to 1 port; scan type NULL: probes with no flags to 1 port; real attacker 192.168.56.20: the probes came from card 08:00:27:f6:ba:fa, which is 192.168.56.20 (ARP)
+  shown 0.006 s after the packet that triggered it
+incident 267089c1: 192.168.56.20 (08:00:27:f6:ba:fa) high, confirmed, NULL, rules R2 R3, 4 ports, last seen 15:11:56
+  possible scan: R2: 4 NULL probes (no flags) to 4 ports; R3: 4 closed and 0 open ports, score 256 (scanner at 99); scan type NULL: probes with no flags to 4 ports; real attacker 192.168.56.20: the probes came from card 08:00:27:f6:ba:fa, which is 192.168.56.20 (ARP, our packets)
+  shown 0.054 s after the packet that triggered it
+incident 267089c1: 192.168.56.20 (08:00:27:f6:ba:fa) high, confirmed, NULL, rules R1 R2 R3, 15 ports, last seen 15:11:56
+  possible scan: R1: 15 different ports in 0.0257 seconds; R2: 15 NULL probes (no flags) to 15 ports; R3: 4 closed and 0 open ports, score 256 (scanner at 99); scan type NULL: probes with no flags to 15 ports; real attacker 192.168.56.20: the probes came from card 08:00:27:f6:ba:fa, which is 192.168.56.20 (ARP, our packets)
+  shown 0.167 s after the packet that triggered it
+tcp in 706, tcp out 706, arp 2, knocks 0 | decoded 1414 | kernel: 2019 packets, 0 dropped
+tcp in 1010, tcp out 1011, arp 4, knocks 0 | decoded 2025 | kernel: 2025 packets, 0 dropped
+incident 267089c1: 192.168.56.20 (08:00:27:f6:ba:fa) high, confirmed, NULL, rules R1 R2 R3, 1000 ports, last seen 15:11:59
+  possible scan: R1: 1000 different ports in 2.44 seconds; R2: 1001 NULL probes (no flags) to 1000 ports; R3: 4 closed and 0 open ports, score 256 (scanner at 99); scan type NULL: probes with no flags to 1000 ports; real attacker 192.168.56.20: the probes came from card 08:00:27:f6:ba:fa, which is 192.168.56.20 (ARP, our packets)stopped: tcp in 1012, tcp out 1012, arp 4, knocks 0 | decoded 2028 | kernel: 2029 packets, 0 dropped
