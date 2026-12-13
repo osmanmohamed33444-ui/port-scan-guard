@@ -29,7 +29,7 @@ A presents: scan detection, TRW (Jung, Paxson, Berger and Balakrishnan, 2004), d
 
 ## B: defense and control (Mohammed Egbaria)
 Order from the work plan: firewall rules, then Hide (knock client and checker); database and dashboard on fake incidents; the mode switch, then Fight back. Mohammed Egbaria keeps this list up to date.
-- [ ] B1. firewall.py and guard.nft (only firewall.py runs nft; the dashboard is reachable only from admin_ips).
+- [x] B1. firewall.py and guard.nft (only firewall.py runs nft; the dashboard is reachable only from admin_ips). (2026-12-13) One table, inet guard, rebuilt at every start; sets blocked and knocked (each address with its own expiry) and hidden_ports (Hide); 12 unit tests with nft faked, and 9 live checks on the VMs passed. Agreed: restarting the program clears blocks and SSH permissions, and the rules are not loaded at boot.
 - [ ] B2. Hide: knock_client.py and knock_checker.py (Ed25519 keys, the four checks, port 22 open to one address for 30 seconds).
 - [ ] B3. db.py and dashboard/, built on fake incidents from tools/fake_incidents.py.
 - [ ] B4. modes.py (the mode switch), then responder.py (Fight back: 10-minute blocks, allowlist, Unblock button).
