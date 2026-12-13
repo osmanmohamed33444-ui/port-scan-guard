@@ -1,1 +1,112 @@
-# Base firewall rules. Role B. Load with: sudo nft -f guard.nft
+# Firewall rules - Role B
+# Loaded by firewall.py using the following values from config.yaml:
+# SSH_PORT       - SSH service port
+# DASHBOARD_PORT - Dashboard service port
+# ADMIN_IPS      - IP addresses allowed to access the dashboard
+
+
+
+# Make sure our table exists before deleting it
+# This prevents an error on the first run
+table inet guard
+
+# Remove our old rules and sets to start with a clean state
+# Other firewall tables are not affected
+delete table inet guard
+
+
+# Create our firewall table
+# inet supports both IPv4 and IPv6
+table inet guard {
+
+    # ==================== SETS ====================
+
+    # Stores blocked IPv4 addresses
+    # Each IP has its own expiration time
+    # The kernel removes expired IPs automatically
+    set blocked {
+        type ipv4_addr
+        flags timeout
+    }
+
+
+
+    # Stores IPv4 addresses that completed a valid port knock
+    # These IPs can start new SSH connections for a limited time
+    set knocked {
+        type ipv4_addr
+        flags timeout
+    }
+
+
+
+    # Stores the ports we want to hide
+    # Hide ON  -> contains the SSH port
+    # Hide OFF -> the set is empty
+    # Python controls this set, so no timeout is needed
+    set hidden_ports {
+        type inet_service
+    }
+
+
+
+
+    # ==================== CHAIN ====================
+
+    # Handles incoming packets destined for our server
+    chain input {
+
+        # filter          - filter network packets
+        # hook input      - inspect packets destined for this server
+        # priority filter - use the standard filter priority (0)
+        # policy accept   - accept if no rule decides otherwise
+        type filter hook input priority filter; policy accept;
+
+
+        # ==================== RULES ====================
+
+        # Rule 1: Blocked IPs
+        # Drop packets without sending a response
+        # Checked first to block even existing connections
+        ip saddr @blocked drop
+
+
+
+
+        # Rule 2: Existing and related connections
+        # Keep active SSH sessions running even after
+        # the temporary knock permission expires
+        ct state established,related accept
+
+
+
+
+        # Rule 3: Protect the dashboard
+        # Allow access from administrator IPs
+        tcp dport $DASHBOARD_PORT ip saddr $ADMIN_IPS accept
+
+
+
+        # Drop all other TCP packets reaching this rule
+        # for the dashboard port
+        # Otherwise, the default ACCEPT policy could allow them
+        tcp dport $DASHBOARD_PORT drop
+
+
+
+
+        # Rule 4: Temporary SSH permission
+        # Allow SSH access from IPs with a valid knock
+        # Checked before Rule 5 to allow authorized access
+        # even when SSH is hidden
+        tcp dport $SSH_PORT ip saddr @knocked accept
+
+
+
+
+        # Rule 5: Hide ports.
+        # Reject TCP packets targeting hidden ports.
+        # A TCP reset makes the port appear closed.
+        tcp dport @hidden_ports reject with tcp reset
+    }
+}
