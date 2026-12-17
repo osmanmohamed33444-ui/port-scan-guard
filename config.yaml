@@ -19,6 +19,7 @@ alerts:
 knock:
   udp_port: 40000
   max_age_seconds: 30
+  max_future_skew: 2.0
   open_seconds: 30
 fight_back:
   block_minutes: 10
