@@ -25,3 +25,5 @@ fight_back:
   block_minutes: 10
 
 database: data/incidents.db
+dashboard:
+  stale_seconds: 10           # the detector counts as not running when its last report is older
