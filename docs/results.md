@@ -264,6 +264,17 @@ For T1 and T2 the two alert columns stay empty unless there is a false alarm.
 7. **Watch mode only.** The recordings hold no knocks (tcpdump's filter was "tcp or arp"), so a Hide-mode replay can only mean "nobody knocked". Hide and Fight back are Role B's live tests, T10 to T18.
 8. **One test per file, from a fresh start.** Several tests in one long run aren't measured: nothing resets during a run (A4), which is also why each live test starts a fresh main.py. T6 covers 22 ports in 6 minutes, not the 4-hour scan of 1000 ports. R3's decision doesn't depend on the length of the scan, only on its first ports.
 
+## One automatic block per attacker per run
+
+responder.may_block_again allows one successful automatic block per incident, and alerts.py keeps
+one incident per attacker card for the whole run. Together: once a block expires, that attacker is
+not automatically blocked again until main.py restarts.
+
+This is deliberate (Role B's T15 note below): re-blocking was firing on ordinary traffic that merely
+updated an old incident, and a false re-block costs more than a missed one. A longer-lived deployment
+would need alerts.py to start a new incident after an idle gap, which would need a new config.yaml
+key. It is also why each part of a demo starts a fresh main.py, which the A4 note already requires.
+
 ## Role B: final validation (2026-12-20)
 
 This hand-written section is separate from the generated Role A measurements.

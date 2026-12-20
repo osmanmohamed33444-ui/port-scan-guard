@@ -11,7 +11,7 @@ The full plan is docs/work-plan.md. A runs tests T1 to T9, B runs T10 to T18, an
 - [x] Claude Code in the Ubuntu VM, with CLAUDE.md, .claude/settings.json and docs/work-plan.md (2026-11-25).
 - [x] Roles chosen (2026-11-25): A = Mohamed Osman, B = Mohammed Egbaria.
 - [x] Mohammed Egbaria's own lab on his laptop, and his access to the GitHub repo. (Confirmed by 2026-12-20)
-- [ ] Both of us agree on the shared formats (models.Incident and the connection points in CLAUDE.md) before coding.
+- [x] Both of us agree on the shared formats (models.Incident and the connection points in CLAUDE.md) before coding. (2026-12-20) Settled in practice rather than up front: models.Incident was never changed through the whole integration, and the connection points held.
 
 ## A: detection (Mohamed Osman)
 Order from the work plan: record each scan type and build replay first; then capture and tracker; then R1, R2 and R3; then scan types, unmasking and incidents. Until B's parts are ready, incidents are printed to the terminal.
@@ -42,7 +42,7 @@ Order from the work plan: firewall rules, then Hide (knock client and checker); 
 
 ## Still open
 - Doron's approval of the updated plan, the final submission date and the presentation format.
-- Keep or change the config.yaml defaults: knock port 40000, SSH open for 30 seconds, blocks of 10 minutes.
+- config.yaml defaults: decided on 2026-12-20 to keep knock port 40000, SSH open for 30 seconds and blocks of 10 minutes as they are. Mohammed to confirm (see the merge note below).
 - Known limitation: Ctrl+C may interrupt incident processing. Graceful shutdown was deferred because it is not an explicit work-plan requirement.
 - For Mohammed (from A6, 2026-11-28). Please confirm, or tell me if you'd prefer it differently:
   - config.yaml has a new setting, local_network: 192.168.56.0/24 (our lab network). No existing setting changed.
@@ -56,6 +56,13 @@ Order from the work plan: firewall rules, then Hide (knock client and checker); 
 - For Mohammed (from A8, 2026-11-28), for your information; nothing changes on your side:
   - Live, main.py now prints one more line under each incident: how many seconds after the packet that triggered it the incident was shown. live() still calls alerts.publish for every incident, so your db.save_incident and responder.on_incident still plug in at alerts.publish.
   - tools/measure.py (new) writes docs/results.md from the recordings. It never calls alerts.publish, so it can't reach your parts. Its "Confirmed" column (section 2) is the earliest probe at which Fight back may block, which may help with your T15 and T16.
+- For Mohammed (from the merge, 2026-12-20). I pulled your six commits, ran the suite (418 passed, 1 warning, the same as yours) and read through the integration. Nothing below needs a decision from you, but please say if you disagree with any of it:
+  - Comments I changed in your files: comments and imports only, no behaviour. (1) responder.py's docstring still described the old policy ("blocked again at the incident's next update"), so I rewrote those bullets to match may_block_again. (2) knock_checker.py had no module docstring, so I added one: the knock format, the four checks, and the two callers. (3) main.py's docstring still said your parts didn't exist yet, and it imported threading, db, firewall, modes and responder twice. The suite still passes. Say the word and I'll revert any of it.
+  - data/ ownership. On my machine sudo main.py ran first, so db.py's mkdir created data/ and incidents.db owned by root; the dashboard, which starts without sudo, could then show the page but not write a mode switch or an Unblock. I think yours worked because tools/fake_incidents.py created data/ as your user during B3, before root ever touched it. I decided not to ask you to change db.py: instead README now documents the one-time "sudo chown -R $USER:$USER data". Tell me if you would rather fix it in db.py.
+  - Blocking the same attacker twice. may_block_again allows one successful block per incident, and my alerts.py keeps one incident per attacker card for the whole run, so once a block expires that attacker is not blocked again until main.py restarts. I am accepting your T15 reasoning and have written the wider consequence into docs/results.md, rather than changing alerts.py, which would need a new config.yaml key and would invalidate the A8 numbers.
+  - config.yaml defaults: keeping knock port 40000, SSH open for 30 seconds and blocks of 10 minutes. Please confirm.
+  - README now has a "Running the system" section with both start commands, since the dashboard's was only in dashboard/app.py's docstring.
+  - Still waiting on you: the questions in the A6 and A7 notes above.
 
 ## Role B final handoff (2026-12-20)
 - A confirmed incident can receive only one successful automatic block. Expiry, manual Unblock, leaving Fight back, or restart do not authorize another automatic block for that same incident. Failed block attempts may be retried; a new confirmed incident is eligible independently.
