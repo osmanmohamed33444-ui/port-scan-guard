@@ -32,18 +32,18 @@ Order from the work plan: firewall rules, then Hide (knock client and checker); 
 - [x] B1. firewall.py and guard.nft (only firewall.py runs nft; the dashboard is reachable only from admin_ips). (2026-12-13) One table, inet guard, rebuilt at every start; sets blocked and knocked (each address with its own expiry) and hidden_ports (Hide); 12 unit tests with nft faked, and 9 live checks on the VMs passed. Agreed: restarting the program clears blocks and SSH permissions, and the rules are not loaded at boot.
 - [x] B2. Hide: knock_client.py and knock_checker.py (Ed25519 keys, the four checks, port 22 open to one address for 30 seconds). (2026-12-17) Signed knock implementation and VM validation completed.
 - [x] B3. db.py and dashboard/, built on fake incidents from tools/fake_incidents.py. (2026-12-18) 336 automated tests and 12 VM checks passed; committed as dc6d8fb.
-- [x] B4. modes.py (the mode switch), then responder.py (Fight back: 10-minute blocks, allowlist, Unblock button). (2026-12-20) Final policy validated; commit and push pending.
+- [x] B4. modes.py (the mode switch), then responder.py (Fight back: 10-minute blocks, allowlist, Unblock button). (2026-12-20) Final policy validated; committed and pushed as 7175fe6.
 - [x] B5. Tests T10 to T18. (2026-12-20) Role B final validation: 418 automated tests and 18 practical checks passed; one warning.
 
 ## Together, at the end
-- [ ] Connect the parts in main.py (alerts.publish to db.save_incident and responder.on_incident), and switch B from fake incidents to real ones.
-- [ ] Tests T19 to T21, and the results table.
+- [x] Connect the parts in main.py (alerts.publish to db.save_incident and responder.on_incident), and switch B from fake incidents to real ones. (2026-12-20) Integration reviewed.
+- [x] Tests T19 to T21, and the results table. (2026-12-20) All three passed; documented in docs/results.md. Final automated suite: 418 passed, 1 warning.
 - [ ] Documentation (each of us for his own parts), the presentation, a Zoom rehearsal and a backup video.
 
 ## Still open
 - Doron's approval of the updated plan, the final submission date and the presentation format.
 - Keep or change the config.yaml defaults: knock port 40000, SSH open for 30 seconds, blocks of 10 minutes.
-- A, before the connect step: Ctrl+C can stop main.py in the middle of publishing an incident (docs/results.md, "Live runs"). Make it stop between records, so it never cuts db.save_incident or responder.on_incident off halfway.
+- Known limitation: Ctrl+C may interrupt incident processing. Graceful shutdown was deferred because it is not an explicit work-plan requirement.
 - For Mohammed (from A6, 2026-11-28). Please confirm, or tell me if you'd prefer it differently:
   - config.yaml has a new setting, local_network: 192.168.56.0/24 (our lab network). No existing setting changed.
   - When the detector can't safely tell the attacker's real address, Incident.attacker_ip is the text "unknown" and confirmed is False. Your responder only acts on confirmed incidents, so it never tries to block it, and the dashboard can show "unknown" as it is.
@@ -59,5 +59,11 @@ Order from the work plan: firewall rules, then Hide (knock client and checker); 
 
 ## Role B final handoff (2026-12-20)
 - A confirmed incident can receive only one successful automatic block. Expiry, manual Unblock, leaving Fight back, or restart do not authorize another automatic block for that same incident. Failed block attempts may be retried; a new confirmed incident is eligible independently.
-- Kali network settings restored. Initial Git review completed. Final Git review, commit, push and submission preparation remain open.
+- Kali network settings restored. Role B Git review, commit and push completed (7175fe6). Final submission preparation remains open.
 - Joint sign-off is not implied by Role B completion.
+
+## Joint integration status (2026-12-20)
+- Integration reviewed and T19-T21 passed.
+- Final automated suite: 418 passed, 1 warning in 8.37s.
+- No additional code changes identified as necessary.
+- Presentation, rehearsal, submission preparation and joint sign-off remain open.

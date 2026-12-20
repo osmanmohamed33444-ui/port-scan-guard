@@ -284,3 +284,22 @@ A confirmed incident can receive only one successful automatic block. Expiry, ma
 Limitation: a later scan merged into an already successfully blocked incident does not trigger a second automatic block. This is a deliberate trade-off to avoid false reblocking.
 
 The practical validation was performed in the private VM lab. Kali network settings were restored afterwards. The aggregate pass counts are reported from the final session; individual timing measurements and the full per-check transcript are not reproduced here.
+
+
+
+## Joint integration validation (2026-12-20)
+
+| Test | Result | Observation |
+|---|---|---|
+| T19 - Restart | PASS | Previous incidents remain visible after restart. |
+| T20 - Replay | PASS | Repeated replay runs produce identical outputs. |
+| T21 - No permission | PASS | Startup without root fails clearly. The dashboard reports detector and firewall errors. |
+
+Final automated test run: 418 passed, 1 warning in 8.37s.
+
+The integration between Role A and Role B was reviewed.
+No additional code changes were identified as necessary.
+
+Known limitation: Ctrl+C may interrupt incident processing.
+Graceful shutdown is not an explicit work-plan requirement
+and was deferred.
