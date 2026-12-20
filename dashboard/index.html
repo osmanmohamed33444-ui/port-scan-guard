@@ -6,7 +6,8 @@
 <title>port-scan-guard</title>
 <!-- Role B. One page; asks /api/state every 2 seconds. Every value from the
      server is put in with textContent, never as HTML: addresses and text in
-     incidents come from the network, so they must never run as code.
+     incidents come from the network, so they must never run as code. Tooltips
+     are set through the title property, which is plain text as well.
      B4: the mode buttons and Unblock buttons send a JSON request; main.py
      applies it within about a second, and the page shows the result. -->
 <style>
@@ -33,12 +34,16 @@
   .mode strong { color: var(--accent); font-size: 1.15rem; font-weight: 600;
                  letter-spacing: .08em; text-transform: uppercase; }
   .control { display: flex; flex-direction: column; gap: .5rem; align-items: flex-end; }
+  #modeText { margin: 0; font-size: .85rem; max-width: 30rem; text-align: right; }
   .switch { display: flex; gap: .4rem; }
   button { font: inherit; font-size: .85rem; color: var(--text); background: var(--card);
            border: 1px solid var(--border); border-radius: 6px; padding: .3rem .8rem; cursor: pointer; }
   button:hover { border-color: var(--accent); }
   button.current { color: var(--background); background: var(--accent); border-color: var(--accent);
                    cursor: default; }
+  button.pending { border-style: dashed; border-color: var(--accent); }   /* asked for, not applied yet */
+  button.link { padding: 0; border: none; background: none; color: var(--accent);
+                text-decoration: underline dotted; text-underline-offset: 3px; }
   #request { margin: 0; font-size: .85rem; min-height: 1.3em; }
   #request.failed { color: var(--high); }
 
@@ -58,8 +63,8 @@
   .dot { flex: none; width: .6rem; height: .6rem; border-radius: 50%; background: var(--high);
          transform: translateY(-.05rem); }
   .dot.ok { background: var(--healthy); }
-  .badge { flex: none; font-size: .72rem; font-weight: 600; letter-spacing: .1em;
-           padding: .1rem .5rem; border-radius: 4px; border: 1px solid currentColor; }
+  .badge { flex: none; font-size: .72rem; font-weight: 600; letter-spacing: .1em; text-transform: uppercase;
+           white-space: nowrap; padding: .1rem .5rem; border-radius: 4px; border: 1px solid currentColor; }
   .badge.ok { color: var(--healthy); } .badge.bad { color: var(--high); }
 
   /* Summary cards */
@@ -69,8 +74,20 @@
           padding: 1.25rem 1.5rem; }
   .card .label { color: var(--muted); font-size: .85rem; }
   .card .value { font-size: 2.2rem; font-weight: 300; line-height: 1.2; margin-top: .35rem; }
+  .card .note { color: var(--muted); font-size: .8rem; margin-top: .25rem; }
   .card.high .value { color: var(--high); }
   .card.blocks .value { color: var(--accent); }
+
+  /* Small rounded labels: rules, decoys, spoofed sources */
+  .chips { display: flex; flex-wrap: wrap; gap: .3rem; }
+  td > span + .chips { margin-top: .35rem; }
+  .chip { font-size: .72rem; font-weight: 600; letter-spacing: .04em; white-space: nowrap;
+          padding: .05rem .5rem; border-radius: 999px; border: 1px solid var(--border);
+          background: var(--card); color: var(--text); }
+  .chip.rule { color: var(--accent); border-color: var(--accent); }
+  .chip.decoys { color: var(--medium); border-color: var(--medium); }
+  .chip.spoofed { color: var(--high); border-color: var(--high); }
+  .chip.addr { font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; font-weight: 400; }
 
   /* Tables */
   .table { overflow-x: auto; }
@@ -85,12 +102,22 @@
   tr.selected td { background: #38362F; }
   tr.selected td:first-child { box-shadow: inset 3px 0 0 var(--accent); }
   td.empty { color: var(--muted); padding: 1.5rem 1rem; }
+  .sub { display: block; color: var(--muted); font-size: .78rem; margin-top: .1rem; }
+  @keyframes changed { from { background: #4A4536; } to { background: transparent; } }
+  tr.changed td { animation: changed 2s ease-out; }     /* new or changed since the last answer */
   .high { color: var(--high); font-weight: 600; }
   .medium { color: var(--medium); }
   .low { color: var(--muted); }
   .yes { color: var(--accent); }
 
   /* Incident details */
+  .headline { display: flex; flex-wrap: wrap; gap: .5rem 1rem; align-items: center; margin-bottom: 1.4rem; }
+  .headline .who { font-size: 1.3rem; }
+  #details h3 { margin: 0 0 .6rem; font-size: .75rem; font-weight: 600; color: var(--accent);
+                letter-spacing: .12em; text-transform: uppercase; }
+  .evidence { list-style: none; margin: 0 0 1.6rem; padding: 0; display: grid; gap: .6rem; }
+  .evidence li { display: grid; grid-template-columns: 9.5rem 1fr; gap: 1rem; align-items: baseline; }
+  .evidence .chip { justify-self: start; }
   #details dl { display: grid; grid-template-columns: max-content 1fr; gap: .7rem 2rem; margin: 0; }
   #details dt { color: var(--muted); font-size: .85rem; padding-top: .1rem; }
   #details dd { margin: 0; overflow-wrap: anywhere; }
@@ -98,17 +125,27 @@
            gap: 1.25rem; margin-top: 1.5rem; }
   .box { background: var(--card); border: 1px solid var(--border); border-radius: 10px;
          padding: 1rem 1.25rem; }
-  .box h3 { margin: 0 0 .5rem; font-size: .75rem; font-weight: 600; color: var(--accent);
-            letter-spacing: .12em; text-transform: uppercase; }
   .box p { margin: 0; }
+  .box p + p { margin-top: .4rem; }
 
   .remaining { color: var(--accent); font-variant-numeric: tabular-nums; }
-  td.mono, td.remaining, th { white-space: nowrap; }   /* times and addresses stay on one line */
+  td.mono, td.remaining, td.when, th { white-space: nowrap; }   /* times and addresses stay on one line */
+  .bar { width: 8rem; height: 4px; margin-top: .45rem; border-radius: 2px;
+         background: var(--border); overflow: hidden; }
+  .bar span { display: block; height: 100%; background: var(--accent); }   /* the part of the block still left */
+
+  /* No fresh answer from the server: what is still shown is old, so it is dimmed */
+  body.stale main, body.stale .mode, body.stale #modeText { opacity: .45; }
 
   @media (max-width: 640px) {
     section { padding: 1.1rem 1rem; }
     #details dl { grid-template-columns: 1fr; gap: .15rem; }
     #details dd { margin-bottom: .6rem; }
+    .evidence li { grid-template-columns: 1fr; gap: .25rem; }
+    #modeText { text-align: left; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    tr.changed td { animation: none; }
   }
 </style>
 </head>
@@ -124,6 +161,7 @@
       <strong id="mode">?</strong>
       <span class="muted mono" id="updated"></span>
     </div>
+    <p id="modeText" class="muted"></p>
     <div class="switch">
       <button data-mode="watch">Watch</button>
       <button data-mode="hide">Hide</button>
@@ -139,10 +177,16 @@
   <ul id="health"></ul>
 </section>
 
+<main>
 <div class="cards">
-  <div class="card"><div class="label">Total incidents</div><div class="value" id="total">–</div></div>
-  <div class="card high"><div class="label">High severity</div><div class="value" id="high">–</div></div>
-  <div class="card blocks"><div class="label">Active blocks</div><div class="value" id="active">–</div></div>
+  <div class="card"><div class="label">Incidents</div><div class="value" id="total">–</div>
+    <div class="note" id="totalNote"></div></div>
+  <div class="card high"><div class="label">Confirmed</div><div class="value" id="confirmed">–</div>
+    <div class="note">strong evidence and a named attacker</div></div>
+  <div class="card"><div class="label">Decoy addresses</div><div class="value" id="decoys">–</div>
+    <div class="note">exposed: never blamed, never blocked</div></div>
+  <div class="card blocks"><div class="label">Active blocks</div><div class="value" id="active">–</div>
+    <div class="note" id="activeNote"></div></div>
 </div>
 
 <section>
@@ -172,17 +216,78 @@
     </table>
   </div>
 </section>
+</main>
 
 <script>
 let selected = null;      // id of the incident shown in "Incident details"
 let latest = [];          // incidents from the last answer
+let blocksNow = [];       // active blocks from the last answer
+let serverTime = 0;       // the server's clock in the last answer: "ago" and "left" count from it
+let known = null;         // id -> how each incident looked in the last answer; null until the
+                          // first answer, so nothing flashes when the page opens
+
+// What each mode adds (docs/work-plan.md); each mode includes the one before it.
+const MODES = {
+  watch: ["Watch", "Detection only: scans are detected, explained and saved; nobody's traffic is changed."],
+  hide:  ["Hide", "Watch, plus SSH (port 22) answers like an unused port unless the sender sent a valid knock."],
+  fight: ["Fight back", "Hide, plus confirmed attackers are blocked automatically for a limited time."],
+};
+
+// The rules (CLAUDE.md, detection rules): [short name, tooltip]. Their numbers stay in config.yaml.
+const RULES = {
+  R1:   ["fast scan", "R1, fast scan: many different ports from one source in a short time"],
+  R2:   ["stealth", "R2, stealth scan: NULL, FIN or Xmas packets, which normal traffic never sends"],
+  R3:   ["TRW", "R3, slow scan (TRW): most of the new ports it tried were closed, however slowly the probes came"],
+  HIDE: ["no knock", "HIDE: port 22 tried without a valid knock while SSH is hidden"],
+};
+
+// The scan-type labels (CLAUDE.md, scan type): [meaning, tooltip].
+const SCAN_TYPES = {
+  SYN:     ["half-open", "on an open port the sender answered our SYN-ACK with RST (nmap -sS)"],
+  CONNECT: ["full connection", "on an open port the sender completed the connection with ACK (nmap -sT)"],
+  NULL:    ["stealth", "TCP packets with no flags (nmap -sN)"],
+  FIN:     ["stealth", "only the FIN flag, outside a connection (nmap -sF)"],
+  XMAS:    ["stealth", "FIN, PSH and URG together (nmap -sX)"],
+  UNKNOWN: ["SYN or full connection", "not decided: nothing seen so far tells a SYN scan from a full-connection scan (the details say why)"],
+};
+
+// Severity, as alerts.py decides it.
+const SEVERITY = {
+  high:   "strong evidence: R3, or R1 together with R2 or HIDE",
+  medium: "R1 or R2, without strong evidence",
+  low:    "HIDE alone",
+};
+const CONFIRMED = "strong evidence and a named attacker: Fight back may block it";
+const NOT_CONFIRMED = "Fight back never blocks an incident that is not confirmed";
 
 function clock(t) { return new Date(t * 1000).toLocaleTimeString(); }
+function dateClock(t) { return new Date(t * 1000).toLocaleString(); }
 
 function left(seconds) {
   const s = Math.max(0, Math.round(seconds));
   return `${Math.floor(s / 60)} min ${String(s % 60).padStart(2, "0")} s`;
 }
+
+// How long ago, by the server's clock: "just now", "40 s ago", "3 min ago", "2 h ago", "5 d ago".
+function ago(t) {
+  const s = Math.max(0, Math.round(serverTime - t));
+  if (s < 5) return "just now";
+  if (s < 60) return `${s} s ago`;
+  if (s < 3600) return `${Math.floor(s / 60)} min ago`;
+  if (s < 86400) return `${Math.floor(s / 3600)} h ago`;
+  return `${Math.floor(s / 86400)} d ago`;
+}
+
+// How long an incident went on: "0.4 s", "52 s", "6 min 05 s", "2 h 10 min".
+function lasted(seconds) {
+  if (seconds < 10) return `${Math.max(0, seconds).toFixed(1)} s`;
+  const s = Math.round(seconds);
+  if (s < 60) return `${s} s`;
+  if (s < 3600) return left(s);
+  return `${Math.floor(s / 3600)} h ${Math.floor((s % 3600) / 60)} min`;
+}
+
+function plural(n, word) { return `${n} ${word}${n === 1 ? "" : "s"}`; }
 
 // Makes an element holding text; textContent only, never HTML.
 function el(tag, text, className) {
@@ -192,11 +297,42 @@ function el(tag, text, className) {
   return node;
 }
 
+// A small rounded label. Its tooltip is set as the title property: plain text too.
+function chip(text, className, title) {
+  const node = el("span", text, className ? `chip ${className}` : "chip");
+  if (title) node.title = title;
+  return node;
+}
+
+function badge(text, className, title) {
+  const node = el("span", text, `badge ${className}`);
+  if (title) node.title = title;
+  return node;
+}
+
+// Labels in a row that wraps.
+function chips(list) {
+  const box = el("div", undefined, "chips");
+  box.append(...list);
+  return box;
+}
+
+// A table cell holding text and elements; append() puts strings in as text, never HTML.
+function cell(className, ...parts) {
+  const td = el("td", undefined, className);
+  td.append(...parts);
+  return td;
+}
+
+// Smaller, muted text under a cell's main value.
+function sub(text, className) { return el("span", text, className ? `sub ${className}` : "sub"); }
+
 function row(cells, className) {
   const tr = document.createElement("tr");
   if (className) tr.className = className;
-  for (const cell of cells) {
-    const [value, cls] = Array.isArray(cell) ? cell : [cell, ""];
+  for (const c of cells) {
+    if (c instanceof Node) { tr.appendChild(c); continue; }    // a cell made with cell()
+    const [value, cls] = Array.isArray(c) ? c : [c, ""];
     tr.appendChild(el("td", String(value), cls));
   }
   return tr;
@@ -210,54 +346,202 @@ function emptyRow(body, columns, text) {
   body.appendChild(tr);
 }
 
-function attacker(i) {
-  let text = i.attacker_ip;
-  if (i.decoy_ips.length) text += ` (behind ${i.decoy_ips.length} decoys)`;
-  if (i.spoofed) text += " (spoofed addresses seen)";
-  return text;
+function typeText(type) {
+  const meaning = SCAN_TYPES[type];
+  return meaning ? `${type} (${meaning[0]})` : type;
+}
+
+function ruleChip(rule) {
+  const info = RULES[rule];
+  return chip(info ? `${rule} · ${info[0]}` : rule, "rule", info ? info[1] : "");
+}
+
+function attackerCell(i) {
+  const named = i.attacker_ip !== "unknown";
+  const td = cell("", el("span", i.attacker_ip, named ? "mono" : "mono muted"));
+  const tags = [];
+  if (!named) tags.push(chip("not named", "",
+    "the detector could not safely tell the real address, so it is never confirmed or blocked"));
+  if (i.decoy_ips.length) tags.push(chip(`behind ${plural(i.decoy_ips.length, "decoy")}`, "decoys",
+    "other addresses in the same probes: listed, never blamed, never blocked"));
+  if (i.spoofed) tags.push(chip("spoofed source", "spoofed",
+    "a claimed address belongs to a different network card, so that machine is not blamed"));
+  if (tags.length) td.append(chips(tags));
+  return td;
+}
+
+function scanCell(type) {
+  const meaning = SCAN_TYPES[type];
+  const td = cell("", el("span", type));
+  if (meaning) { td.append(sub(meaning[0])); td.title = meaning[1]; }
+  return td;
+}
+
+// The detector's explanation is one line: "possible scan: ", then parts joined by "; "
+// (alerts.py). A part starts with a rule ("R1: " and so on), "scan type ", "real attacker "
+// or "spoofed: "; any other piece belongs to the part before it, so no text is ever lost.
+const PART_START = /^(R1: |R2: |R3: |HIDE: |scan type |real attacker |spoofed: )/;
+
+function explanationParts(text) {
+  const parts = [];
+  for (const piece of (text || "").replace(/^possible scan: /, "").split("; ")) {
+    if (parts.length && !PART_START.test(piece)) parts[parts.length - 1] += "; " + piece;
+    else parts.push(piece);
+  }
+  return parts.filter(part => part).map(part => {
+    const rule = /^(R1|R2|R3|HIDE): /.exec(part);
+    if (rule) return [ruleChip(rule[1]), part.slice(rule[0].length)];
+    if (part.startsWith("scan type ")) return [chip("scan type"), part.slice("scan type ".length)];
+    if (part.startsWith("real attacker ")) return [chip("unmasking", "",
+      "who really sent the probes: their network card (MAC) and the ARP table"), part];
+    if (part.startsWith("spoofed: ")) return [chip("spoofed", "spoofed",
+      "claimed addresses that belong to another network card: never blamed"), part.slice("spoofed: ".length)];
+    return [chip("detail"), part];
+  });
 }
 
 function showDetails() {
   const box = document.getElementById("detailsBody");
   const i = latest.find(x => x.id === selected);
-  if (!i) { box.replaceChildren(el("p", "Click an incident.", "muted")); return; }
+  if (!i) {
+    box.replaceChildren(el("p", "Click an incident to see why it was raised and what was done about it.", "muted"));
+    return;
+  }
 
-  const list = document.createElement("dl");
+  const headline = el("div", undefined, "headline");
+  headline.append(
+    el("span", i.attacker_ip, i.attacker_ip === "unknown" ? "who mono muted" : "who mono"),
+    badge(i.severity, i.severity, SEVERITY[i.severity]),
+    i.confirmed ? badge("confirmed", "yes", CONFIRMED) : badge("not confirmed", "low", NOT_CONFIRMED),
+    el("span", `${typeText(i.scan_type)} · ${plural(i.ports_tried, "port")} · lasted ${lasted(i.last_seen - i.first_seen)}`,
+       "muted"));
+
+  const why = el("ul", undefined, "evidence");
+  for (const [label, text] of explanationParts(i.explanation)) {
+    const li = document.createElement("li");
+    li.append(label, el("span", text));
+    why.appendChild(li);
+  }
+
+  const facts = document.createElement("dl");
   const pairs = [
-    ["Attacker", i.attacker_ip, "mono"],
     ["Network card", i.attacker_mac, "mono"],
     ["Target", i.target_ip, "mono"],
-    ["Decoys", i.decoy_ips.length ? i.decoy_ips.join(", ") : "none", i.decoy_ips.length ? "mono" : ""],
+    ["Decoys", i.decoy_ips.length ? chips(i.decoy_ips.map(ip => chip(ip, "addr"))) : "none"],
     ["Spoofed addresses seen", i.spoofed ? "yes" : "no"],
-    ["First seen", clock(i.first_seen), "mono"],
-    ["Last seen", clock(i.last_seen), "mono"],
-    ["Rules", i.rules.join(", ")],
-    ["Scan type", i.scan_type],
-    ["Severity", i.severity, i.severity],
-    ["Confirmed", i.confirmed ? "yes" : "no", i.confirmed ? "yes" : ""],
-    ["Ports tried", i.ports_tried],
-    ["Example ports", i.sample_ports.join(", "), "mono"],
+    ["First seen", dateClock(i.first_seen), "mono"],
+    ["Last seen", dateClock(i.last_seen), "mono"],
+    ["Ports tried", String(i.ports_tried)],
+    ["Example ports", i.sample_ports.join(", ") || "none", "mono"],
     ["Id", i.id, "mono muted"],
   ];
   for (const [label, value, cls] of pairs) {
-    list.appendChild(el("dt", label));
-    list.appendChild(el("dd", String(value), cls));
+    facts.appendChild(el("dt", label));
+    const dd = el("dd", undefined, cls);
+    dd.append(value);                  // text, or the decoy labels; never HTML
+    facts.appendChild(dd);
   }
 
-  const boxes = document.createElement("div");
-  boxes.className = "boxes";
-  for (const [title, text] of [["Detection: possible scan", i.explanation],
-                               ["Action taken", i.action || "none"]]) {
-    const part = document.createElement("div");
-    part.className = "box";
-    part.appendChild(el("h3", title));
-    part.appendChild(el("p", text, text === "none" ? "muted" : ""));
-    boxes.appendChild(part);
+  const action = el("div", undefined, "box");
+  action.append(el("h3", "Action taken"), el("p", i.action || "none", i.action ? "" : "muted"));
+  const block = blocksNow.find(b => b.incident_id === i.id);
+  if (block) action.append(el("p", `Blocked now: ${left(block.expires - serverTime)} left.`, "remaining"));
+  const boxes = el("div", undefined, "boxes");
+  boxes.appendChild(action);
+
+  box.replaceChildren(headline, el("h3", "Why it is a possible scan"), why, facts, boxes);
+}
+
+// Shows one incident in "Incident details" and scrolls there.
+function selectIncident(id) {
+  selected = id;
+  showDetails();
+  refresh();
+  document.getElementById("details").scrollIntoView({ behavior: "smooth", block: "nearest" });
+}
+
+function showCards(mode) {
+  const count = level => latest.filter(i => i.severity === level).length;
+  document.getElementById("total").textContent = latest.length;
+  document.getElementById("totalNote").textContent = latest.length
+    ? `${count("high")} high · ${count("medium")} medium · ${count("low")} low`
+    : "no possible scan seen";
+  document.getElementById("confirmed").textContent = latest.filter(i => i.confirmed).length;
+  document.getElementById("decoys").textContent = new Set(latest.flatMap(i => i.decoy_ips)).size;
+  document.getElementById("active").textContent = blocksNow.length;
+  let note = mode === "fight" ? "nobody is blocked" : "blocks are made only in Fight back";
+  if (blocksNow.length) note = `next one ends in ${left(Math.min(...blocksNow.map(b => b.expires)) - serverTime)}`;
+  document.getElementById("activeNote").textContent = note;
+}
+
+function showIncidents() {
+  const blocked = new Set(blocksNow.map(b => b.incident_id));
+  const looks = new Map();
+  const body = document.getElementById("incidents");
+  body.replaceChildren();
+  for (const i of latest) {
+    // A row flashes when its incident is new or changed since the last answer.
+    const look = JSON.stringify([i.last_seen, i.ports_tried, i.rules, i.scan_type, i.severity,
+                                 i.confirmed, i.attacker_ip, i.decoy_ips, i.spoofed, i.action]);
+    looks.set(i.id, look);
+    const changed = known !== null && known.get(i.id) !== look;
+
+    const when = cell("when", el("span", ago(i.last_seen)), sub(clock(i.last_seen), "mono"));
+    when.title = dateClock(i.last_seen);
+    const ports = cell("", String(i.ports_tried));
+    if (i.sample_ports.length) ports.title = `for example ${i.sample_ports.join(", ")}`;
+    const confirmed = i.confirmed ? cell("", badge("yes", "yes", CONFIRMED)) : cell("muted", "no");
+    const action = i.action ? cell(blocked.has(i.id) ? "yes" : "", i.action) : cell("muted", "–");
+
+    const tr = row([when, cell("", badge(i.severity, i.severity, SEVERITY[i.severity])), attackerCell(i),
+                    cell("", chips(i.rules.map(ruleChip))), scanCell(i.scan_type), ports, confirmed, action],
+                   "incident" + (i.id === selected ? " selected" : "") + (changed ? " changed" : ""));
+    tr.onclick = () => selectIncident(i.id);
+    body.appendChild(tr);
   }
-  box.replaceChildren(list, boxes);
+  known = looks;
+  if (!latest.length) emptyRow(body, 8, "No incidents yet: no possible scan has been seen.");
+}
+
+function showBlocks(mode) {
+  const body = document.getElementById("blocks");
+  body.replaceChildren();
+  for (const b of blocksNow) {
+    // The bar is the part of the block still left.
+    const length = b.expires - b.started;
+    const share = length > 0 ? Math.min(1, Math.max(0, (b.expires - serverTime) / length)) : 0;
+    const bar = el("div", undefined, "bar");
+    const fill = el("span");
+    fill.style.width = `${(100 * share).toFixed(1)}%`;
+    bar.appendChild(fill);
+
+    const incident = latest.find(i => i.id === b.incident_id);
+    let which = cell("mono muted", b.incident_id || "");
+    if (incident) {
+      const link = el("button", `${incident.id.slice(0, 8)} · ${typeText(incident.scan_type)}`, "link");
+      link.title = "show this incident";
+      link.onclick = () => selectIncident(incident.id);
+      which = cell("", link);
+    }
+
+    // Unblock lasts: the incident is never blocked again automatically, so ask first.
+    const unblock = el("button", "Unblock");
+    unblock.onclick = () => {
+      if (confirm(`Unblock ${b.ip} now?\n\nThe block ends at once, and Fight back never blocks this incident again by itself.`)) {
+        send("/api/unblock", { ip: b.ip });
+      }
+    };
+    body.appendChild(row([[b.ip, "mono"], [clock(b.started), "mono"], [clock(b.expires), "mono"],
+                          cell("remaining", left(b.expires - serverTime), bar), which, cell("", unblock)]));
+  }
+  if (!blocksNow.length) {
+    emptyRow(body, 6, mode === "fight" ? "No active blocks." : "No active blocks: blocks are made only in Fight back mode.");
+  }
 }
 
 function show(state) {
+  serverTime = state.time;
+
   const status = document.getElementById("status");
   status.className = state.ok ? "ok" : "";
   document.getElementById("summary").textContent =
@@ -273,44 +557,25 @@ function show(state) {
     health.appendChild(li);
   }
 
-  document.getElementById("mode").textContent = state.mode ?? "unknown";
+  const mode = MODES[state.mode];
+  document.getElementById("mode").textContent = mode ? mode[0] : (state.mode ?? "unknown");
+  document.getElementById("modeText").textContent = mode ? mode[1] : "";
+  // A switch asked for here that main.py hasn't applied yet: its button gets a dashed border.
+  const waiting = state.requests.find(r => r.kind === "mode" && r.done === null);
   for (const button of document.querySelectorAll("button[data-mode]")) {
-    button.className = button.dataset.mode === state.mode ? "current" : "";
+    button.classList.toggle("current", button.dataset.mode === state.mode);
+    button.classList.toggle("pending", waiting !== undefined && button.dataset.mode === waiting.value);
   }
   showRequest(state.requests);
   document.getElementById("updated").textContent = `updated ${clock(state.time)}`;
+  document.title = `${state.ok ? "" : "⚠ "}port-scan-guard · ${mode ? mode[0] : "mode unknown"}`;
 
   latest = state.incidents;
-  document.getElementById("total").textContent = latest.length;
-  document.getElementById("high").textContent = latest.filter(i => i.severity === "high").length;
-  document.getElementById("active").textContent = state.blocks.length;
-
-  const body = document.getElementById("incidents");
-  body.replaceChildren();
-  for (const i of latest) {
-    const tr = row([[clock(i.last_seen), "mono"], [i.severity, i.severity], attacker(i), i.rules.join(", "),
-                    i.scan_type, i.ports_tried, [i.confirmed ? "yes" : "no", i.confirmed ? "yes" : "muted"],
-                    i.action || ""],
-                   "incident" + (i.id === selected ? " selected" : ""));
-    tr.onclick = () => { selected = i.id; showDetails(); refresh(); };
-    body.appendChild(tr);
-  }
-  if (!latest.length) emptyRow(body, 8, "No incidents yet.");
+  blocksNow = state.blocks;
+  showCards(state.mode);
+  showIncidents();
   showDetails();
-
-  const blocks = document.getElementById("blocks");
-  blocks.replaceChildren();
-  for (const b of state.blocks) {
-    const tr = row([[b.ip, "mono"], [clock(b.started), "mono"], [clock(b.expires), "mono"],
-                    [left(b.expires - state.time), "remaining"], [b.incident_id || "", "mono muted"]]);
-    const button = el("button", "Unblock");
-    button.onclick = () => send("/api/unblock", { ip: b.ip });
-    const td = document.createElement("td");
-    td.appendChild(button);
-    tr.appendChild(td);
-    blocks.appendChild(tr);
-  }
-  if (!state.blocks.length) emptyRow(blocks, 6, "No active blocks.");
+  showBlocks(state.mode);
 }
 
 let newestRequest = 0;    // id of the newest request in the last answer (0: none yet)
@@ -336,6 +601,7 @@ async function send(path, body) {
 }
 
 for (const button of document.querySelectorAll("button[data-mode]")) {
+  button.title = MODES[button.dataset.mode][1];
   button.onclick = () => send("/api/mode", { mode: button.dataset.mode });
 }
 
@@ -365,13 +631,17 @@ async function refresh() {
   try {
     const answer = await fetch("/api/state", { cache: "no-store" });
     if (!answer.ok) throw new Error(`server answered ${answer.status}`);
-    show(await answer.json());
+    const state = await answer.json();
+    document.body.classList.remove("stale");
+    show(state);
   } catch (error) {
-    // Never keep showing an old "OK" when the server can't be reached.
+    // Never keep showing an old "OK" when the server can't be reached; the old data is dimmed.
+    document.body.classList.add("stale");
     document.getElementById("status").className = "";
     document.getElementById("summary").textContent =
       `Problem: cannot reach the dashboard server (${error.message})`;
     document.getElementById("health").replaceChildren();
+    document.title = "⚠ port-scan-guard · no connection";
   }
 }
 
