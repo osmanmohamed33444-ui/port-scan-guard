@@ -2,9 +2,9 @@
 
 Both ways run Role A's chain (alerts.Detector) on every record:
 - Live, needs root (the human runs it):  sudo .venv/bin/python main.py
-  The mode comes from modes.current() and knocks from knock_checker (with
-  stand-ins in rules.py until Role B writes them); every incident goes to
-  alerts.publish, which prints it until Role B's parts exist. Under each one,
+  The mode comes from modes.current() and knocks from knock_checker (through
+  rules.live_mode and rules.live_recently_knocked); every incident goes to
+  alerts.publish, which prints it, and then to defend() (below). Under each one,
   live() prints how late it was shown: the clock time minus the time of the
   packet that triggered it (A8 measures how late alerts appear on screen).
 - On a recording, no root:  python main.py --replay recordings/t7_decoy.pcap [--mode hide]
@@ -16,6 +16,7 @@ and the saved mode before capture, and defend() saves every published incident
 A replay never calls either, so it never reaches the database or the firewall.
 """
 import argparse
+import sqlite3
 import threading
 import time
 
@@ -28,18 +29,6 @@ import responder
 from capture import load_config
 from replay import read_records
 from rules import live_mode, live_recently_knocked, seconds_text
-
-# B4: Background request processing.
-import threading
-
-# B4: Defense and database components.
-import db
-import firewall
-import modes
-import responder
-
-# B4: Handle database errors.
-import sqlite3
 
 
 def delay_text(seconds: float | None) -> str:

@@ -1,4 +1,20 @@
+"""Hide: checks signed one-time knocks and opens SSH for their sender. Role B.
 
+A knock is one UDP packet from knock_client.py: the text
+"name|address|time|nonce" followed by its 64-byte Ed25519 signature. It is
+accepted only when all four checks pass (CLAUDE.md, Hide): signed by an
+admin's public key in admin_keys/, sent within knock.max_age_seconds (at most
+knock.max_future_skew ahead, and at least that long after this program
+started, so a knock accepted before a restart can't be replayed), a nonce
+never seen before, and the address in the text equals the packet's source.
+Then firewall.allow_ssh lets that address reach SSH for knock.open_seconds.
+
+Who uses this file (connection points, CLAUDE.md):
+- capture.py (live only, through capture.send_knock) calls handle_knock(packet)
+  for every UDP packet to knock.udp_port.
+- rules.py (through rules.live_recently_knocked) calls recently_knocked(ip) when
+  port 22 is tried in Hide or Fight back mode.
+"""
 import math
 import time
 from pathlib import Path

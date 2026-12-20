@@ -11,12 +11,14 @@ block. It blocks only when all of these hold (CLAUDE.md, safety rules):
 - the address is not blocked already (by this or another incident), so a
   block is never extended
 - if this incident was blocked before (see may_block_again):
-  - never again after an admin pressed Unblock: the admin decided
-  - again only after the attacker went on after its block ended (it expired,
-    or ended when we left Fight back or restarted): the incident's last_seen
-    is later than that end. Capture still sees a blocked attacker's packets
-    (they are dropped after we read them), so a scan that never stopped is
-    blocked again at the incident's next update.
+  - one successful automatic block per incident, ever: once its block was
+    made, the incident is never blocked again. Its block expiring, an admin
+    pressing Unblock, leaving Fight back, or a restart does not allow another
+    automatic block for that same incident.
+  - a block that failed (removed_reason BLOCK_FAILED) may be tried again,
+    but only after new activity: the incident's last_seen is later than the
+    failure.
+  - a new, separate confirmed incident is eligible on its own.
 
 A block lasts fight_back.block_minutes. The kernel removes it by itself when
 the time is up (firewall.py), even if this program has stopped; the database
