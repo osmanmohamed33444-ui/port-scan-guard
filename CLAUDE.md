@@ -45,7 +45,7 @@ Where we are now (what is done and what comes next, for each role):
 - Alerts: one incident per attacker, merging repeats (no duplicate alerts); say "possible scan"; the explanation names the rule and the evidence, for example "R1: 46 different ports in 8 seconds". Only high-confidence incidents get confirmed=True.
 
 ## Hide: signed one-time knock
-- Each admin has an Ed25519 key pair. The private key stays on the admin's laptop (keys/ is git-ignored); only public keys are on this machine.
+- Each admin has an Ed25519 key pair. The private key stays on the admin's laptop (admin_keys/ is git-ignored); only public keys are on this machine.
 - knock_client.py (runs on Windows) signs: admin name, admin address, time, random nonce, and sends one UDP packet to port 40000. Nothing listens there, so the port looks closed; capture.py reads the packet.
 - knock_checker accepts only if all four checks pass: signature by an allowed key, time within the last 30 seconds, nonce never seen before, address in the message equals the packet's source address. Rejected knocks (replayed, modified, expired, unsigned) are reported.
 - On success, firewall.py lets that one address reach port 22 for 30 seconds; open SSH sessions continue afterwards.
@@ -55,6 +55,8 @@ Where we are now (what is done and what comes next, for each role):
 - Act only on confirmed incidents, never on a single weak signal.
 - Block only the real attacker named by unmasking: never decoy or spoofed addresses, never admin_ips or the allowlist.
 - Every block expires by itself after fight_back.block_minutes; the dashboard lists active blocks with an Unblock button.
+- A confirmed incident can receive only one successful automatic block. Expiry, manual Unblock, leaving Fight back, or restart do not authorize another automatic block for that same incident. Failed block attempts may be retried; a new confirmed incident is eligible independently.
+- Leaving Fight back ends active blocks. Unknown addresses are not eligible for blocking.
 
 ## Dashboard and database
 - FastAPI plus one HTML/JS page that refreshes every 2 seconds: status, current mode and mode switch, live alerts, incident details, active blocks.
@@ -73,7 +75,12 @@ Where we are now (what is done and what comes next, for each role):
 - After a change, list it file by file: the file, where in the file, and what was added or replaced.
 - Never run sudo or nft, and never start a live capture; ask the human to run those commands.
 - Don't change models.py, the config.yaml keys or the connection points above without asking first.
-- Never read or commit private keys; keys/ is git-ignored.
+- Never read or commit private keys; admin_keys/ is git-ignored.
 - Don't run git commit or git push: we commit and push ourselves.
 - When a step in docs/progress.md is finished, tick its box, add the date and a one-line note, and show us the change.
 - The grade is personal and Doron may ask either of us about any line, so explain the reasoning in plain words and keep the code simple enough to defend.
+
+## Role B handoff (2026-12-20)
+- B1–B4 complete; 418 automated tests passed with one warning; 18 practical checks passed.
+- T15 exposed a false reblock when normal traffic updated an old confirmed incident after expiry. The final policy above replaces timestamp-based reblocking.
+- Kali network settings restored. B4 commit and push remain pending human approval.

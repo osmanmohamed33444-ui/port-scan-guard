@@ -107,6 +107,12 @@ CREATE TABLE IF NOT EXISTS status (
     message TEXT,
     updated REAL
 );
+
+CREATE TABLE IF NOT EXISTS requests (
+    id INTEGER PRIMARY KEY, time REAL, kind TEXT, value TEXT,
+    done REAL, ok INTEGER, result TEXT
+);
+
 """
 
 
@@ -310,6 +316,19 @@ def remove_block(ip: str, reason: str, when: float | None = None) -> None:
 
 
 
+def last_block(incident_id: str) -> dict | None:
+
+    # Get the most recent block of this incident
+    rows = _read(
+        "SELECT * FROM blocks WHERE incident_id = ? "
+        "ORDER BY id DESC LIMIT 1",
+        (incident_id,)
+    )
+
+    return dict(rows[0]) if rows else None
+
+
+
 
 def active_blocks(now: float | None = None) -> list[dict]:
     """Retrieve all active blocks, ordered by expiration time."""
@@ -392,3 +411,68 @@ def status() -> dict[str, dict]:
         }
         for row in _read("SELECT * FROM status")
     }
+
+
+# --- requests from the dashboard (B4) ---
+
+REQUEST_KINDS = ("mode", "unblock")
+
+
+def add_request(kind: str, value: str,
+                when: float | None = None) -> int:
+
+    # Validate the request type
+    if kind not in REQUEST_KINDS:
+        raise ValueError(f"unknown request kind {kind!r}")
+
+    # Save the request and return its ID
+    return _write(
+        "INSERT INTO requests (time, kind, value) VALUES (?, ?, ?)",
+        (time.time() if when is None else when, kind, value)
+    )
+
+
+def pending_requests() -> list[dict]:
+    # Get all unhandled requests, oldest first
+    return [
+        dict(row) for row in _read(
+            "SELECT * FROM requests "
+            "WHERE done IS NULL ORDER BY id"
+        )
+    ]
+
+
+
+def finish_request(request_id: int, ok: bool,
+                   result: str, when: float | None = None) -> None:
+
+    # Update the request with its execution result
+    _write(
+        "UPDATE requests SET done = ?, ok = ?, result = ? WHERE id = ?",
+        (time.time() if when is None else when,
+         int(ok), result, request_id)
+    )
+
+
+
+
+def cancel_requests(reason: str,
+                    when: float | None = None) -> None:
+
+    # Cancel all pending requests
+    _write(
+        "UPDATE requests SET done = ?, ok = 0, result = ? WHERE done IS NULL",
+        (time.time() if when is None else when, reason)
+    )
+
+
+
+def recent_requests(limit: int = 5) -> list[dict]:
+
+    # Return the most recent requests, newest first
+    return [
+        dict(row) for row in _read(
+            "SELECT * FROM requests ORDER BY id DESC LIMIT ?",
+            (limit,)
+        )
+    ]

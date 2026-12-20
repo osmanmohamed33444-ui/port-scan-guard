@@ -25,6 +25,9 @@ from fastapi import FastAPI, Request
 from fastapi.responses import FileResponse, JSONResponse
 
 import db
+from ipaddress import IPv4Address
+from typing import Literal
+from pydantic import BaseModel
 
 
 
@@ -151,8 +154,6 @@ def health(reports: dict, now: float) -> list[dict]:
 
 
 
-
-
 @app.get("/api/state")
 def state():
     """Return the current dashboard state as JSON."""
@@ -170,6 +171,9 @@ def state():
         # Retrieve all currently active blocks.
         blocks = db.active_blocks(now)
 
+        # B4: Retrieve the latest admin requests and their status.
+        requests = db.recent_requests()
+
     except sqlite3.Error as error:
         # Report database errors instead of failing the request.
         lines = [{
@@ -178,7 +182,8 @@ def state():
             "text": f"cannot read the database: {error}"
         }]
 
-        mode, incidents, blocks = None, [], []
+        # B4: Include an empty requests list on database failure.
+        mode, incidents, blocks, requests = None, [], [], []
 
     # Return all information required by the dashboard.
     return {
@@ -187,5 +192,45 @@ def state():
         "health": lines,
         "mode": mode,
         "incidents": incidents,
-        "blocks": blocks
+        "blocks": blocks,
+
+        # B4: Include admin requests in the dashboard response.
+        "requests": requests
     }
+
+
+# -------------------- B4 --------------------
+
+class ModeRequest(BaseModel):
+    # Accept only the three supported protection modes.
+    mode: Literal["watch", "hide", "fight"]
+
+
+class UnblockRequest(BaseModel):
+    # Accept only valid IPv4 addresses.
+    ip: IPv4Address
+
+
+def _request(kind: str, value: str):
+    try:
+        # Save the admin request and return its ID.
+        return {"request": db.add_request(kind, value)}
+
+    except sqlite3.Error as error:
+        # Report database write failures to the dashboard.
+        return JSONResponse(
+            {"detail": f"cannot write the database: {error}"},
+            status_code=503
+        )
+
+
+@app.post("/api/mode")
+def request_mode(body: ModeRequest):
+    # Queue a request to change the protection mode.
+    return _request("mode", body.mode)
+
+
+@app.post("/api/unblock")
+def request_unblock(body: UnblockRequest):
+    # Queue a request to remove an IP block.
+    return _request("unblock", str(body.ip))

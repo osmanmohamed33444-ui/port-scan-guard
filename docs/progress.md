@@ -10,7 +10,7 @@ The full plan is docs/work-plan.md. A runs tests T1 to T9, B runs T10 to T18, an
 - [x] Private GitHub repo with the skeleton (2026-11-25): one empty file per part, config.yaml, models.Incident, tests/test_models.py passing.
 - [x] Claude Code in the Ubuntu VM, with CLAUDE.md, .claude/settings.json and docs/work-plan.md (2026-11-25).
 - [x] Roles chosen (2026-11-25): A = Mohamed Osman, B = Mohammed Egbaria.
-- [ ] Mohammed Egbaria's own lab on his laptop, and his access to the GitHub repo.
+- [x] Mohammed Egbaria's own lab on his laptop, and his access to the GitHub repo. (Confirmed by 2026-12-20)
 - [ ] Both of us agree on the shared formats (models.Incident and the connection points in CLAUDE.md) before coding.
 
 ## A: detection (Mohamed Osman)
@@ -30,10 +30,10 @@ A presents: scan detection, TRW (Jung, Paxson, Berger and Balakrishnan, 2004), d
 ## B: defense and control (Mohammed Egbaria)
 Order from the work plan: firewall rules, then Hide (knock client and checker); database and dashboard on fake incidents; the mode switch, then Fight back. Mohammed Egbaria keeps this list up to date.
 - [x] B1. firewall.py and guard.nft (only firewall.py runs nft; the dashboard is reachable only from admin_ips). (2026-12-13) One table, inet guard, rebuilt at every start; sets blocked and knocked (each address with its own expiry) and hidden_ports (Hide); 12 unit tests with nft faked, and 9 live checks on the VMs passed. Agreed: restarting the program clears blocks and SSH permissions, and the rules are not loaded at boot.
-- [ ] B2. Hide: knock_client.py and knock_checker.py (Ed25519 keys, the four checks, port 22 open to one address for 30 seconds).
-- [ ] B3. db.py and dashboard/, built on fake incidents from tools/fake_incidents.py.
-- [ ] B4. modes.py (the mode switch), then responder.py (Fight back: 10-minute blocks, allowlist, Unblock button).
-- [ ] B5. Tests T10 to T18.
+- [x] B2. Hide: knock_client.py and knock_checker.py (Ed25519 keys, the four checks, port 22 open to one address for 30 seconds). (2026-12-17) Signed knock implementation and VM validation completed.
+- [x] B3. db.py and dashboard/, built on fake incidents from tools/fake_incidents.py. (2026-12-18) 336 automated tests and 12 VM checks passed; committed as dc6d8fb.
+- [x] B4. modes.py (the mode switch), then responder.py (Fight back: 10-minute blocks, allowlist, Unblock button). (2026-12-20) Final policy validated; commit and push pending.
+- [x] B5. Tests T10 to T18. (2026-12-20) Role B final validation: 418 automated tests and 18 practical checks passed; one warning.
 
 ## Together, at the end
 - [ ] Connect the parts in main.py (alerts.publish to db.save_incident and responder.on_incident), and switch B from fake incidents to real ones.
@@ -56,3 +56,8 @@ Order from the work plan: firewall rules, then Hide (knock client and checker); 
 - For Mohammed (from A8, 2026-11-28), for your information; nothing changes on your side:
   - Live, main.py now prints one more line under each incident: how many seconds after the packet that triggered it the incident was shown. live() still calls alerts.publish for every incident, so your db.save_incident and responder.on_incident still plug in at alerts.publish.
   - tools/measure.py (new) writes docs/results.md from the recordings. It never calls alerts.publish, so it can't reach your parts. Its "Confirmed" column (section 2) is the earliest probe at which Fight back may block, which may help with your T15 and T16.
+
+## Role B final handoff (2026-12-20)
+- A confirmed incident can receive only one successful automatic block. Expiry, manual Unblock, leaving Fight back, or restart do not authorize another automatic block for that same incident. Failed block attempts may be retried; a new confirmed incident is eligible independently.
+- Kali network settings restored. Initial Git review completed. Final Git review, commit, push and submission preparation remain open.
+- Joint sign-off is not implied by Role B completion.

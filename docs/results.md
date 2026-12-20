@@ -263,3 +263,24 @@ For T1 and T2 the two alert columns stay empty unless there is a false alarm.
 6. **Unmasking was recorded once for each case.** T7's ten decoys all lie outside 192.168.56.0/24, and T8 is 30 Scapy probes that claim one address. Decoys inside the lab network and forged ARP are tested only with hand-made records (tests/test_unmask.py). A faked MAC and nmap's idle scan were not recorded at all.
 7. **Watch mode only.** The recordings hold no knocks (tcpdump's filter was "tcp or arp"), so a Hide-mode replay can only mean "nobody knocked". Hide and Fight back are Role B's live tests, T10 to T18.
 8. **One test per file, from a fresh start.** Several tests in one long run aren't measured: nothing resets during a run (A4), which is also why each live test starts a fresh main.py. T6 covers 22 ports in 6 minutes, not the 4-hour scan of 1000 ports. R3's decision doesn't depend on the length of the scan, only on its first ports.
+
+## Role B: final validation (2026-12-20)
+
+This hand-written section is separate from the generated Role A measurements.
+
+| Validation | Reported result |
+|---|---|
+| Automated suite | 418/418 passed |
+| Practical checks | 18/18 passed |
+| Warnings | One existing warning (httpx deprecation) |
+| T20 replay | Identical outputs; database unchanged |
+
+### T15 correction and final policy
+
+Normal web traffic after block expiry updated an existing confirmed incident, causing an unintended automatic reblock under the earlier timestamp-based policy. The final decision was to allow one successful automatic block per incident rather than infer a new scan from an update to an old incident.
+
+A confirmed incident can receive only one successful automatic block. Expiry, manual Unblock, leaving Fight back, or restart do not authorize another automatic block for that same incident. Failed block attempts may be retried; a new confirmed incident is eligible independently.
+
+Limitation: a later scan merged into an already successfully blocked incident does not trigger a second automatic block. This is a deliberate trade-off to avoid false reblocking.
+
+The practical validation was performed in the private VM lab. Kali network settings were restored afterwards. The aggregate pass counts are reported from the final session; individual timing measurements and the full per-check transcript are not reproduced here.

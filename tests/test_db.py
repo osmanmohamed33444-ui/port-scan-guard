@@ -100,3 +100,38 @@ def test_status_is_updated_in_place():
     db.set_status("detector", True, "capturing", 100.0)
     db.set_status("detector", False, "Live capture needs root", 105.0)
     assert db.status() == {"detector": {"ok": False, "message": "Live capture needs root", "updated": 105.0}}
+
+
+# --- B4: requests from the dashboard, and last_block ---
+
+def test_requests_wait_until_main_finishes_them():
+    first = db.add_request("mode", "hide", when=1.0)
+    db.add_request("unblock", "192.168.56.20", when=2.0)
+    assert [(r["kind"], r["value"]) for r in db.pending_requests()] == [
+        ("mode", "hide"), ("unblock", "192.168.56.20")]                 # oldest first
+    db.finish_request(first, True, "switched to hide", when=3.0)
+    assert [r["kind"] for r in db.pending_requests()] == ["unblock"]
+    newest, oldest = db.recent_requests()
+    assert (oldest["done"], oldest["ok"], oldest["result"]) == (3.0, 1, "switched to hide")
+    assert newest["done"] is None
+
+
+def test_cancel_requests_ends_every_pending_one():
+    db.add_request("mode", "fight", when=1.0)
+    db.cancel_requests("not applied: main.py was not running", when=5.0)
+    assert db.pending_requests() == []
+    assert db.recent_requests()[0]["ok"] == 0
+
+
+def test_unknown_request_kind_is_refused():
+    with pytest.raises(ValueError):
+        db.add_request("shell", "rm -rf /")
+
+
+def test_last_block_is_the_newest_even_if_it_ended():
+    assert db.last_block("a" * 32) is None
+    db.add_block("192.168.56.20", "a" * 32, 100.0, 160.0)               # expired on time
+    db.add_block("192.168.56.20", "a" * 32, 200.0, 800.0)
+    db.remove_block("192.168.56.20", "unblocked by admin", 210.0)
+    block = db.last_block("a" * 32)
+    assert (block["started"], block["removed"], block["removed_reason"]) == (200.0, 210.0, "unblocked by admin")

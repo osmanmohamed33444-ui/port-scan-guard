@@ -137,6 +137,7 @@ Safety rules:
 - Act only on confirmed detections, never on a single weak signal.
 - Never block addresses on an allowlist, such as the administrator's computer.
 - Every block expires automatically, so a mistake cannot last.
+- Final implementation decision (2026-12-20): A confirmed incident can receive only one successful automatic block. Expiry, manual Unblock, leaving Fight back, or restart do not authorize another automatic block for that same incident. Failed block attempts may be retried; a new confirmed incident is eligible independently.
 
 Unmasking is what makes automatic blocking safe. Without it, an attacker could hide among innocent addresses, or even make the system block important machines such as the router by using their addresses as decoys.
 
@@ -246,3 +247,7 @@ Before the demo: turn on remote control in Zoom's settings; set Kali's network a
 - Who takes Role A and who takes Role B.
 - Doron's approval of the updated plan, plus the final submission date and the presentation format.
 - Keep or change the defaults in config.yaml: knock port 40000, SSH open for 30 seconds, blocks of 10 minutes.
+
+## Role B completion update (2026-12-20)
+
+B1–B4 and Role B practical validation are complete (418 automated tests passed, one warning; 18 practical checks passed). The T15 correction and final policy are documented in `docs/results.md`. Final Git review, approved commit and push, and submission preparation remain pending. The original joint milestones and Role A test plan remain unchanged.

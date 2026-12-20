@@ -313,6 +313,15 @@ def test_role_b_gets_a_copy_it_may_change():
 
 # --- main.py ---
 
+@pytest.fixture(autouse=True)
+def no_role_b_in_live(monkeypatch):
+    """live() also starts Role B (firewall, database), which needs root and the
+    real database: these tests check Role A's chain only, so Role B is skipped."""
+    monkeypatch.setattr(main, "start_defense", lambda config: None)
+    monkeypatch.setattr(main, "defend", lambda incident: None)
+    monkeypatch.setattr(main, "report_detector", lambda ok, message: None)
+
+
 def test_main_replay_prints_every_publish(capsys):
     main.main(["--replay", "recordings/t8_spoof.pcap"])
     lines = capsys.readouterr().out.splitlines()
@@ -338,7 +347,7 @@ def test_live_runs_the_chain_and_finishes_at_ctrl_c(monkeypatch):
     published = []
     monkeypatch.setattr(alerts, "publish", published.append)
 
-    def fake_run_live(handle_record, interface, protected_ip, knock_port, on_knock):
+    def fake_run_live(handle_record, interface, protected_ip, knock_port, on_knock, report):
         assert (interface, protected_ip, knock_port, on_knock) == (
             CONFIG["interface"], PROTECTED, CONFIG["knock"]["udp_port"], capture.send_knock)
         for record in recording("t3_syn.pcap"):

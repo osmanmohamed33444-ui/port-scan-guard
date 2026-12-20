@@ -74,3 +74,52 @@ def test_unreadable_database_is_an_error_not_a_crash(monkeypatch, tmp_path):
 def test_page_puts_values_in_as_text_only():
     html = (dashboard.HERE / "index.html").read_text()
     assert "innerHTML" not in html and "textContent" in html
+
+
+# --- B4: the mode switch and Unblock buttons only write requests ---
+
+def post(path, body, client=ADMIN, **kwargs):
+    return TestClient(dashboard.app, client=client).post(path, json=body, **kwargs)
+
+
+def test_mode_button_writes_a_request_and_changes_nothing_else():
+    answer = post("/api/mode", {"mode": "hide"})
+    assert answer.status_code == 200
+    (request,) = db.pending_requests()
+    assert (request["kind"], request["value"]) == ("mode", "hide")
+    assert db.current_mode() == "watch"                  # only main.py switches, after the firewall did
+
+
+def test_unblock_button_writes_a_request():
+    assert post("/api/unblock", {"ip": "192.168.56.20"}).status_code == 200
+    assert [(r["kind"], r["value"]) for r in db.pending_requests()] == [("unblock", "192.168.56.20")]
+
+
+@pytest.mark.parametrize("path, body", [
+    ("/api/mode", {"mode": "attack"}),
+    ("/api/mode", {}),
+    ("/api/unblock", {"ip": "unknown"}),
+    ("/api/unblock", {"ip": "192.168.56.20; flush ruleset"}),
+    ("/api/unblock", {"ip": "::1"}),
+])
+def test_bad_values_are_refused_before_the_database(path, body):
+    assert post(path, body).status_code == 422
+    assert db.pending_requests() == []
+
+
+def test_buttons_are_for_admins_only():
+    assert post("/api/mode", {"mode": "watch"}, client=("192.168.56.20", 50000)).status_code == 403
+    assert db.pending_requests() == []
+
+
+def test_a_form_from_another_site_cannot_press_a_button():
+    """A cross-site form can send text/plain or form data, never JSON without the browser asking first."""
+    client = TestClient(dashboard.app, client=ADMIN)
+    answer = client.post("/api/mode", content='{"mode": "watch"}', headers={"Content-Type": "text/plain"})
+    assert answer.status_code == 422 and db.pending_requests() == []
+
+
+def test_state_shows_the_newest_requests():
+    post("/api/mode", {"mode": "fight"})
+    (request,) = get("/api/state").json()["requests"]
+    assert (request["value"], request["done"]) == ("fight", None)
