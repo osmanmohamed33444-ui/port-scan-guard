@@ -77,6 +77,7 @@ Where we are now (what is done and what comes next, for each role):
 - Don't change models.py, the config.yaml keys or the connection points above without asking first.
 - Never read or commit private keys; admin_keys/ is git-ignored.
 - Don't run git commit or git push: we commit and push ourselves.
+- A commit message we may ask you to draft ends with its last line of content and nothing else: no "Co-Authored-By" or other attribution trailer. The grade is personal and Doron may ask either of us about any line, so the history names only the two of us.
 - When a step in docs/progress.md is finished, tick its box, add the date and a one-line note, and show us the change.
 - The grade is personal and Doron may ask either of us about any line, so explain the reasoning in plain words and keep the code simple enough to defend.
 
