@@ -270,22 +270,33 @@ about a second. Run `main.py` from the VirtualBox console for this round.
 Switch to Fight back from the dashboard. Restart `main.py` first, so the earlier incidents cannot
 consume their one block.
 
+**The rule for this round: press Unblock before every new scan from Kali.** A block lasts 10 minutes
+and the kernel keeps it, so it outlives a restart: `modes.start` reads the saved mode and
+`responder.restore` puts every still-active block back for the time it has left. Restart while Kali
+is blocked and the next scan is dropped by firewall rule 1 - and it fails in a way that looks like a
+broken detector rather than a working firewall. Capture reads frames before the firewall sees them,
+so an incident still appears, but Ubuntu never answers, so no port is ever marked closed, R3 never
+scores, nothing is confirmed and no block is made. Unblock records the block as ended, so a restart
+cannot bring it back, and the fresh run gives Kali a new incident that may be blocked again.
+
 1. **The slow scan is cut off.** From Kali:
    `sudo nmap -sS -T1 -p 20-40,8080 192.168.56.10`
    At probe 8, 105 seconds in, the incident is confirmed and the real attacker is blocked for 10
    minutes. The dashboard shows the block with its time left and an Unblock button. Kali's next
    probes get nothing at all. Say the honest arithmetic: scanning 1000 ports at this rate takes about
    4 hours, and he was stopped after about two minutes and 8 ports.
-2. **Only the real attacker is blocked.** Restart `main.py`, then from Kali:
+2. **Press Unblock** and show the block ending at once, recorded as "unblocked by admin". Then say
+   that every block would have expired by itself anyway, and that leaving Fight back ends all of them.
+   This also clears the way for the next part.
+3. **Only the real attacker is blocked.** Restart `main.py`, then from Kali:
    `sudo nmap -sS -D RND:10 -p 1-1000 192.168.56.10`
    One block, on 192.168.56.20. No decoy is blocked. Say that a fast scan like this finishes in about
    1.5 seconds, faster than any block can land - what the block stops is everything the attacker
-   planned to do next.
-3. **The administrator is never blocked.** 192.168.56.1 is in admin_ips. If there is time, show the
+   planned to do next. Press Unblock again afterwards, for the same reason as in step 2.
+4. **The administrator is never blocked.** 192.168.56.1 is in admin_ips. If there is time, show the
    allowlist instead: put `192.168.56.20` in `fight_back.allowlist`, restart, scan, and watch the
-   alert appear with no block (test T17).
-4. **Press Unblock** and show the block ending at once, recorded as "unblocked by admin". Then say
-   that every block would have expired by itself anyway, and that leaving Fight back ends all of them.
+   alert appear with no block (test T17). This part scans from Kali too, so step 3's block must be
+   gone first.
 
 ### Round 4, the numbers (about 2 min)
 
@@ -303,6 +314,7 @@ before anything ran live, which is why a 6-minute slow scan never had to be re-r
 | What fails | What we do |
 |---|---|
 | A scan raises nothing | Almost always a stale `main.py` from the previous part. Restart it and run the scan again; say out loud why, it is a design choice we documented. |
+| In Fight back, a scan raises an incident but no block, and nmap reports every port filtered | Kali is still blocked from the previous part, so we never answer and R3 never scores. Press Unblock, restart `main.py`, scan again. Turn it into a point: the block is in the kernel, which is why it survives our program stopping. |
 | The knock is refused | Read the reason in main.py's terminal, it names the failing check. Usually the clocks drifted, or a key was added after the program started. Check the clocks, restart main.py. |
 | SSH is gone in Hide or Fight back | Expected if main.py stopped. Use the VirtualBox console: `sudo nft delete table inet guard`, then start main.py again. Say that this is fail-closed working as designed. |
 | The dashboard cannot switch modes | `data/` is owned by root. `sudo chown -R $USER:$USER data`, restart the dashboard. |
@@ -337,7 +349,7 @@ Run this once on the day, in order. It is the "before the demo" list plus the th
 - [ ] Zoom remote control works and Mohammed can drive Kali
 - [ ] Round 1 end to end, timed
 - [ ] Round 2 end to end, timed, with main.py in the console
-- [ ] Round 3 end to end, timed, with a fresh main.py per part
+- [ ] Round 3 end to end, timed, with a fresh main.py per part and Unblock before every new scan
 - [ ] Round 4, the replay command
 - [ ] Total time inside the limit Doron set
 - [ ] Backup video recorded and playable from the presenting machine
