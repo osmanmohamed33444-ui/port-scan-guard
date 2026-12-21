@@ -4,6 +4,18 @@ Port Scan Detection and Defense System: a mini-project for BGU "Topics in Networ
 by Mohamed Osman and Mohammed Egbaria. CLAUDE.md describes the design, the file layout
 and the shared formats.
 
+## Documentation
+
+| File | What it holds |
+|---|---|
+| `docs/report.md` | What was built: how a packet becomes an incident and a response, what each file does, the decisions, and the limits |
+| `docs/results.md` | Every measured number (tests T1 to T21), and what the measurements cannot show |
+| `docs/presentation.md` | The slide plan, the live demo runbook, the fallbacks and the rehearsal checklist |
+| `docs/presentation.pptx` | The deck itself, 14 slides, with the speaker notes in the notes pane |
+| `docs/work-plan.md` | What was planned, and why |
+| `docs/progress.md` | What was built when, and the decisions along the way |
+| `recordings/README.md` | What each saved recording contains and its expected result |
+
 ## Run
 
     python3 -m venv .venv
@@ -41,6 +53,6 @@ dashboard cannot write a mode switch or an Unblock. Fix it once:
 
 ## Role B status (2026-12-20)
 
-B1–B4 are implemented. The final validation reported 418 passing automated tests (one warning) and 18 passing practical checks. See `docs/results.md` for the Role B summary and `docs/progress.md` for remaining submission tasks.
+B1–B5 are implemented and pushed (7175fe6). The final validation reported 418 passing automated tests (one warning) and 18 passing practical checks. See `docs/results.md` for the Role B summary and `docs/progress.md` for remaining submission tasks.
 
 A confirmed incident can receive only one successful automatic block. Expiry, manual Unblock, leaving Fight back, or restart do not authorize another automatic block for that same incident. Failed block attempts may be retried; a new confirmed incident is eligible independently.

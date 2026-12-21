@@ -250,4 +250,4 @@ Before the demo: turn on remote control in Zoom's settings; set Kali's network a
 
 ## Role B completion update (2026-12-20)
 
-B1–B4 and Role B practical validation are complete (418 automated tests passed, one warning; 18 practical checks passed). The T15 correction and final policy are documented in `docs/results.md`. Final Git review, approved commit and push, and submission preparation remain pending. The original joint milestones and Role A test plan remain unchanged.
+B1–B5 and Role B practical validation are complete (418 automated tests passed, one warning; 18 practical checks passed). The T15 correction and final policy are documented in `docs/results.md`. The Git review, commit and push are done (7175fe6); submission preparation remains pending. The original joint milestones and Role A test plan remain unchanged.

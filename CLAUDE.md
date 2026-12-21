@@ -81,6 +81,6 @@ Where we are now (what is done and what comes next, for each role):
 - The grade is personal and Doron may ask either of us about any line, so explain the reasoning in plain words and keep the code simple enough to defend.
 
 ## Role B handoff (2026-12-20)
-- B1–B4 complete; 418 automated tests passed with one warning; 18 practical checks passed.
+- B1–B5 complete; 418 automated tests passed with one warning; 18 practical checks passed.
 - T15 exposed a false reblock when normal traffic updated an old confirmed incident after expiry. The final policy above replaces timestamp-based reblocking.
-- Kali network settings restored. B4 commit and push remain pending human approval.
+- Kali network settings restored. B4 was committed and pushed as 7175fe6.

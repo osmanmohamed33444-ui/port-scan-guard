@@ -29,7 +29,7 @@ A presents: scan detection, TRW (Jung, Paxson, Berger and Balakrishnan, 2004), d
 
 ## B: defense and control (Mohammed Egbaria)
 Order from the work plan: firewall rules, then Hide (knock client and checker); database and dashboard on fake incidents; the mode switch, then Fight back. Mohammed Egbaria keeps this list up to date.
-- [x] B1. firewall.py and guard.nft (only firewall.py runs nft; the dashboard is reachable only from admin_ips). (2026-12-13) One table, inet guard, rebuilt at every start; sets blocked and knocked (each address with its own expiry) and hidden_ports (Hide); 12 unit tests with nft faked, and 9 live checks on the VMs passed. Agreed: restarting the program clears blocks and SSH permissions, and the rules are not loaded at boot.
+- [x] B1. firewall.py and guard.nft (only firewall.py runs nft; the dashboard is reachable only from admin_ips). (2026-12-13) One table, inet guard, rebuilt at every start; sets blocked and knocked (each address with its own expiry) and hidden_ports (Hide); 12 unit tests with nft faked, and 9 live checks on the VMs passed. Agreed: restarting the program clears SSH permissions, and the rules are not loaded at boot. (Corrected 2026-12-21: B4 changed the other half. responder.restore puts each saved block back for the time it has left when the restored mode is Fight back, and ends them in any other mode.)
 - [x] B2. Hide: knock_client.py and knock_checker.py (Ed25519 keys, the four checks, port 22 open to one address for 30 seconds). (2026-12-17) Signed knock implementation and VM validation completed.
 - [x] B3. db.py and dashboard/, built on fake incidents from tools/fake_incidents.py. (2026-12-18) 336 automated tests and 12 VM checks passed; committed as dc6d8fb.
 - [x] B4. modes.py (the mode switch), then responder.py (Fight back: 10-minute blocks, allowlist, Unblock button). (2026-12-20) Final policy validated; committed and pushed as 7175fe6.
@@ -38,7 +38,9 @@ Order from the work plan: firewall rules, then Hide (knock client and checker); 
 ## Together, at the end
 - [x] Connect the parts in main.py (alerts.publish to db.save_incident and responder.on_incident), and switch B from fake incidents to real ones. (2026-12-20) Integration reviewed.
 - [x] Tests T19 to T21, and the results table. (2026-12-20) All three passed; documented in docs/results.md. Final automated suite: 418 passed, 1 warning.
-- [ ] Documentation (each of us for his own parts), the presentation, a Zoom rehearsal and a backup video.
+- [x] Documentation (each of us for his own parts). (2026-12-21) docs/report.md: how a packet becomes an incident and a response, what each file does, the decisions, and the limits, with who built what per part; README lists every document.
+- [x] The presentation and the demo runbook. (2026-12-21) docs/presentation.md: 14 slides with who presents what, the four demo rounds with the real commands, the pre-demo checklist, what to do when something fails live, the backup-video shot list and the likely questions. The slide count and timings are provisional until Doron confirms the format. The deck itself is docs/presentation.pptx (14 slides, speaker notes in the notes pane); it was built on this VM, which has no PowerPoint or LibreOffice, so Mohamed Osman checked it by eye and accepted it on 2026-12-21.
+- [ ] The Zoom rehearsal and the backup video. Both need the two VMs and both of us; the checklist and the shot list are in docs/presentation.md.
 
 ## Still open
 - Doron's approval of the updated plan, the final submission date and the presentation format.
