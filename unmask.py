@@ -18,8 +18,9 @@ The sender address of an incoming packet is never a fact: it is the claim
 being tested. Addresses outside local_network are ignored: ARP doesn't cross
 a router, and our packets to them would go to the router's card. Facts keeps
 every card that ever claimed an address (the kernel's table keeps only the
-latest one), so a conflict stays visible. Like the tracker, it never forgets
-anything during a run.
+latest one), so a conflict stays visible. It never forgets anything during a
+run, even when the tracker forgets an idle machine: which card owns which
+address describes the network, not an attack.
 
 Naming:
 - A card's own address is the one address the facts pair with it one-to-one:

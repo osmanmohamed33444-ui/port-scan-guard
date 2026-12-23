@@ -224,7 +224,7 @@ Each live test is a recorded test run again with Kali while the program runs liv
 
 1. Once: `mkdir -p recordings/live`. Close VS Code's remote connection until all tests are done: it sends traffic on the lab network.
 2. Terminal 1 on Ubuntu, the A1 command with the test's file name from recordings/, for example: `sudo tcpdump -i enp0s8 -s 96 -Z $USER -w recordings/live/t3_syn.pcap tcp or arp`
-3. Terminal 2: a fresh main.py for every test, because nothing resets during a run, with its output saved next to the recording under the same name: `sudo .venv/bin/python -u main.py 2>&1 | tee -i recordings/live/t3_syn.txt` (`-u` prints each line at once; `tee -i` keeps saving through Ctrl+C, so the "stopped:" line is saved too).
+3. Terminal 2: a fresh main.py for every test (until 2026-12-21 nothing reset during a run; see "One automatic block per incident" below), with its output saved next to the recording under the same name: `sudo .venv/bin/python -u main.py 2>&1 | tee -i recordings/live/t3_syn.txt` (`-u` prints each line at once; `tee -i` keeps saving through Ctrl+C, so the "stopped:" line is saved too).
 4. Run the test as recordings/README.md describes it, from Kali (from Windows for T2). For T7, unplug the NAT adapters first.
 5. Wait until main.py has printed the incident's last update, with its "shown ..." line. After a big scan (T7, T9) that takes up to a minute while it catches up. Then Ctrl+C in terminal 2, then in terminal 1.
 6. When all are done: `python -m tools.measure` fills in the live rows above from recordings/live/.
@@ -262,7 +262,7 @@ For T1 and T2 the two alert columns stay empty unless there is a false alarm.
 5. **No scan that only R1 catches.** In every recording and live run R3 fires before R1: after 4 to 8 ports, where R1 needs 15. R1's own case, a scan of mostly open or unanswered ports, is tested only with hand-made records (tests/test_alerts.py).
 6. **Unmasking was recorded once for each case.** T7's ten decoys all lie outside 192.168.56.0/24, and T8 is 30 Scapy probes that claim one address. Decoys inside the lab network and forged ARP are tested only with hand-made records (tests/test_unmask.py). A faked MAC and nmap's idle scan were not recorded at all.
 7. **Watch mode only.** The recordings hold no knocks (tcpdump's filter was "tcp or arp"), so a Hide-mode replay can only mean "nobody knocked". Hide and Fight back are Role B's live tests, T10 to T18.
-8. **One test per file, from a fresh start.** Several tests in one long run aren't measured: nothing resets during a run (A4), which is also why each live test starts a fresh main.py. T6 covers 22 ports in 6 minutes, not the 4-hour scan of 1000 ports. R3's decision doesn't depend on the length of the scan, only on its first ports.
+8. **One test per file, from a fresh start.** Several tests in one long run aren't measured. When these numbers were taken nothing reset during a run (A4), so each live test started a fresh main.py; since 2026-12-21 a machine is forgotten after alerts.forget_seconds of silence, and since 2026-12-23 the dashboard's Reset does the same at once, but every number above still comes from one test per run. T6 covers 22 ports in 6 minutes, not the 4-hour scan of 1000 ports. R3's decision doesn't depend on the length of the scan, only on its first ports.
 
 ## One automatic block per incident
 
@@ -275,18 +275,48 @@ updated an old incident, and a false re-block costs more than a missed one.
 
 Until 2026-12-21 an incident never ended during a run, so a blocked attacker could not be blocked
 again until main.py restarted. Since then a card that sends nothing for alerts.forget_seconds
-(300 s) is forgotten, and its next probe starts a new incident, which may be blocked on its own
+(30 s since 2026-12-23; 300 s when it was added) is forgotten, and its next probe starts a new
+incident, which may be blocked on its own
 evidence. The T15 protection is unchanged: ordinary traffic after a gap starts no incident at all,
 because an incident only begins when a rule fires.
 
-The 300-second default was chosen by measurement, not by feel. The longest silence by the attacker's
-card in any of the eleven recordings is 15.6 s (t6_slow, the 15-second slow scan); the longest by any
-card is 37.2 s. Re-running `python -m tools.measure` after the change reproduced every table in the
-generated section of this file byte for byte, so no number above moved. Setting forget_seconds to 0
-restores the earlier behaviour exactly.
+The value is measured, not guessed. The longest silence by the attacker's card in any of the eleven
+recordings is 15.6 s (t6_slow, the 15-second slow scan); the longest by any card is 37.2 s. On
+2026-12-23 every recording was replayed with forget_seconds at 10, 15, 20, 25, 30, 45, 60 and 300 s.
+From 20 s up, all eleven give exactly the incidents they give at 300 s: the same rules, scan type,
+attacker, confirmed, severity, ports, decoys and spoofed. At 15 s and below, t6_slow gives no incident
+at all, and it is the only one that changes: its probes are 15 s apart, so its card is forgotten between every two of them
+and R3's score never reaches 99. 30 s is about twice that cliff. Re-running `python -m tools.measure`
+at 30 s reproduced every table in the generated section of this file byte for byte, so no number above
+moved. Setting forget_seconds to 0 restores the behaviour before 2026-12-21 exactly.
 
-Each part of a demo still starts a fresh main.py, which the A4 note already requires: restarting is
-quicker than waiting out the gap.
+The cost of 30 s: a scan slower than one probe every 30 s, such as nmap -T0 (about one probe every
+five minutes), is forgotten between its probes and never caught, as it nearly was at 300 s. Outside a
+lab demo this number should be far higher.
+
+Between the parts of a demo, a 30-second pause clears the detector, and the dashboard's Reset button
+(2026-12-23) does it at once, so main.py no longer needs restarting.
+
+## Forgetting and Reset, checked live (2026-12-23)
+
+Live, in Watch mode, with `nmap -sS -p 1-200 192.168.56.10` from Kali. Times are packet times from
+main.py's output; each incident is named by the first 8 characters of its id.
+
+| What happened | Result |
+|---|---|
+| Three scans, at 20:36:18, 20:36:24 and 20:36:53: gaps of 6 s and 29 s | One incident, 82fee34d: every gap was under forget_seconds (30 s) |
+| Reset pressed on the dashboard at 20:37:02 | "detector reset: 2 machine(s) forgotten": Kali, and the Windows host, whose browser asks the dashboard for its state every 2 seconds |
+| A scan at 20:37:09, 7 s after the reset, main.py not restarted | A new incident, 625e5b86, confirmed again from scratch (R3: 4 closed and 0 open ports) |
+| A scan at 20:38:46, 97 s after the one before, no Reset | A new incident, 5637b6f3: the gap alone forgot the card |
+
+The first row shows the boundary: the third scan came 29 s after the second, so it joined the same
+incident. main.py's summary lines tell the scans apart: the first update reported "R1: 200 different
+ports in 5.52 seconds", two scans in one 10-second window, and the third scan fired R1 afresh, "200
+different ports in 0.248 seconds".
+
+Earlier that evening a Reset was pressed while main.py was stopped. It was never applied: when main.py
+started, it cancelled the waiting request with "not applied: main.py was not running", so a click
+never takes effect long after it was made.
 
 ## Role B: final validation (2026-12-20)
 

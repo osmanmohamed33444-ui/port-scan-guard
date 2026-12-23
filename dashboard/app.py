@@ -4,9 +4,15 @@ Runs as its own program, next to main.py, and reads what main.py saves in the
 database (db.py), so a busy or stopped detector never freezes the page:
     .venv/bin/uvicorn dashboard.app:app --host 192.168.56.10 --port 8000
 
-Two addresses:
-- GET /           the page (index.html), which asks for /api/state every 2 seconds
-- GET /api/state  everything the page shows, as JSON
+Five addresses:
+- GET  /             the page (index.html), which asks for /api/state every 2 seconds
+- GET  /api/state    everything the page shows, as JSON
+- POST /api/mode     switch the mode
+- POST /api/unblock  end a block
+- POST /api/reset    clear the detector's memory
+The three POSTs change nothing themselves: each writes a request row
+(db.add_request), which main.py applies within about a second
+(modes.serve_requests), because only main.py runs as root.
 
 Only admin_ips may use it. The firewall (guard.nft) already drops everyone
 else; the check below holds even when the firewall rules are not loaded.

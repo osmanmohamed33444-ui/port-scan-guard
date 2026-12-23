@@ -9,9 +9,11 @@ and the shared formats.
 | File | What it holds |
 |---|---|
 | `docs/report.md` | What was built: how a packet becomes an incident and a response, what each file does, the decisions, and the limits |
+| `docs/report.pdf` | The same report as a PDF to hand in, with a contents page and the path of one packet drawn as a diagram |
 | `docs/results.md` | Every measured number (tests T1 to T21), and what the measurements cannot show |
+| `docs/test-report.pdf` | The live test run of 21 December: each test's goal, how it was run, and its result |
 | `docs/presentation.md` | The slide plan, the live demo runbook, the fallbacks and the rehearsal checklist |
-| `docs/presentation.pptx` | The deck itself, 14 slides, with the speaker notes in the notes pane |
+| `docs/presentation.pptx` | The deck itself, 25 slides, with the speaker notes in the notes pane |
 | `docs/work-plan.md` | What was planned, and why |
 | `docs/progress.md` | What was built when, and the decisions along the way |
 | `recordings/README.md` | What each saved recording contains and its expected result |

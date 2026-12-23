@@ -1,8 +1,8 @@
 """SQLite storage for incidents, blocks and mode changes. Role B.
 
 One file (config.yaml: database), so everything survives a restart. Two
-programs use it: main.py writes (incidents, and from B4 on blocks and mode
-changes) and the dashboard reads. Every function opens its own short
+programs use it: main.py writes incidents, blocks, mode changes and status,
+and the dashboard reads them and writes requests. Every function opens its own short
 connection, so the two never share one, and SQLite's file lock keeps them
 from writing at the same moment.
 
@@ -12,6 +12,8 @@ Tables:
 - mode_changes: every mode switch; the newest one is the current mode
 - status:       one row per part ("detector", "firewall"): ok, message, and when
                 it last reported, so the dashboard never shows a fake "OK"
+- requests:     the dashboard's clicks (a mode switch, an Unblock, a Reset),
+                waiting until main.py applies them and writes back the result
 """
 import json
 import sqlite3

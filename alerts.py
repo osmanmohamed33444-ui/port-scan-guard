@@ -291,6 +291,6 @@ def show(incident: Incident) -> None:
 
 def publish(incident: Incident) -> None:
     """The connection point (CLAUDE.md): live, it runs whenever an incident starts or
-    changes. Until Role B's database and responder exist, it prints the incident; at
-    the connect step, main.py connects it to db.save_incident and responder.on_incident."""
+    changes, and prints the incident. main.py's live() calls it first and then defend(),
+    which saves the incident (db.save_incident) and hands it to responder.on_incident."""
     show(incident)

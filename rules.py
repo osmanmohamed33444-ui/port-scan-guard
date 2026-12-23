@@ -29,12 +29,12 @@ R1 and R3 fire, because port 22 comes later.
 
 Each rule keeps its state per tracker sender, the pair (claimed address, MAC).
 
-Nothing resets during a run: the tracker keeps each port's first answer, and
-an R3 decision is final. A slow scan after a fast scan from the same machine
-in one run gives R3 nothing, and attempts and seconds would count from the
-earlier test. So each live test (A8) and each part of the demo starts with a
-fresh program run, like each recording. Forgetting idle senders would need a
-new config.yaml key, still to be decided by both of us.
+Nothing resets while a machine keeps probing: the tracker keeps each port's
+first answer, and an R3 decision is final, so a slow scan that follows straight
+on from a fast scan gives R3 nothing new. A machine that sends nothing for
+alerts.forget_seconds is forgotten (Rules.forget, called by alerts.Detector),
+and so is every machine when the dashboard's Reset is pressed: its next probe
+is judged from scratch, as in a fresh program run.
 
 Usage: python rules.py recordings/t6_slow.pcap [--mode watch|hide|fight]
 """
