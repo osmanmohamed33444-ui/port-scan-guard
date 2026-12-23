@@ -19,10 +19,10 @@ A presents: scan detection, TRW (Jung, Paxson, Berger and Balakrishnan, 2004), d
 - [x] A1. Recordings: one example of each test T1 to T9 in recordings/, captured with tcpdump on Ubuntu (headers only; one of us runs it with sudo) while Kali scans. Disconnect the NAT adapters for T7. recordings/README.md says what each file contains and the expected result. (2026-11-26) 11 files (TCP and ARP, headers only, -s 96); every file also holds the operator's own SSH session, which must never alert.
 - [x] A2. replay.py and capture.py: read packets from a recording, or live from enp0s8, and turn each one into the same small record (time, MACs, IPs, ports, TCP flags, direction). Every UDP packet to port 40000 goes to knock_checker.handle_knock(packet). (2026-11-27) Live T3 check: 2024 packets and 0 dropped with a 32 MB receive buffer (Scapy's default buffer dropped 82%); Scapy decodes about 400-500 packets a second here, so a burst is processed a few seconds late, which doesn't change results because the rules use packet time.
 - [x] A3. tracker.py: for each sender, the ports it tried, when, and how each attempt ended (our SYN-ACK = open, our RST = closed, then the sender's RST or ACK). (2026-11-28) Senders are (claimed address, MAC) pairs; only our first answer per port counts and only our RST means closed; checked on all 11 recordings.
-- [x] A4. rules.py: R1, R2 and R3 with every number from config.yaml, plus the Hide-mode signal (port 22 without a recent knock, using modes.current() and knock_checker.recently_knocked(ip), with stand-ins until B's code exists). A unit test for each rule. (2026-11-28) Note: nothing resets during a run (each port's first answer, R3 decisions), so each live A8 test and each part of the demo starts with a fresh program run; forgetting idle senders would need a new config.yaml key, for both of us to decide.
+- [x] A4. rules.py: R1, R2 and R3 with every number from config.yaml, plus the Hide-mode signal (port 22 without a recent knock, using modes.current() and knock_checker.recently_knocked(ip), with stand-ins until B's code exists). A unit test for each rule. (2026-11-28) Note: nothing resets during a run (each port's first answer, R3 decisions), so each live A8 test and each part of the demo starts with a fresh program run; forgetting idle senders would need a new config.yaml key, for both of us to decide. (Done 2026-12-21: alerts.forget_seconds, see "Idle senders are forgotten" below.)
 - [x] A5. Scan-type labels: SYN, CONNECT, NULL, FIN, XMAS, or UNKNOWN when only closed ports were hit. (2026-11-28) rules.scan_type() works the label out again from the tracker on every call; in T4 and T9 it is still UNKNOWN when R1 and R3 fire (final at attempts 28 and 18), so A7 must publish again when it changes. Each SYN-ACKed connection is half-open, full-connection or normal (data), and normal ones are no scan evidence.
 - [x] A6. unmask.py: group packets by MAC, name the real attacker from the ARP table, fill decoy_ips, set spoofed. (2026-11-28) Facts come from ARP and from every packet we send; an address is named only when the facts pair it one-to-one with its card, otherwise nobody (A7 writes "unknown", never confirmed). T7: 192.168.56.20 behind 10 decoys; T8: 192.168.56.20 from Kali's one ARP request, 192.168.56.1 spoofed. The fields are final when the first rule fires, but the text can still gain a source (T5, T8), so A7 must publish again.
-- [x] A7. alerts.py: one Incident per attacker, repeats merged, severity, confirmed only when confident, an explanation with evidence; publish(incident) every time an incident starts or changes. (2026-11-28) One incident per card for the whole run: T7's 11 addresses and T9's four runs are one incident each, T1 and T2 give none. confirmed = strong evidence (R3, or R1 with R2 or HIDE) and a named attacker. Changes to rules, scan type, unmasking, severity or confirmed are published at once, growing counts at most every alerts.update_seconds and at the end of the run. main.py runs it live and with --replay.
+- [x] A7. alerts.py: one Incident per attacker, repeats merged, severity, confirmed only when confident, an explanation with evidence; publish(incident) every time an incident starts or changes. (2026-11-28) One incident per card while it keeps probing: T7's 11 addresses and T9's four runs are one incident each, T1 and T2 give none. (From 2026-12-21 a card silent for alerts.forget_seconds starts a new incident; T9's 27-second gaps are far below it, so nothing changed.) confirmed = strong evidence (R3, or R1 with R2 or HIDE) and a named attacker. Changes to rules, scan type, unmasking, severity or confirmed are published at once, growing counts at most every alerts.update_seconds and at the end of the run. main.py runs it live and with --replay.
 - [x] A8. Tests T1 to T9, first on the recordings with replay, then live. Measure: detected or missed per rule, false alarms, detection time (seconds and probes), simple counter vs TRW on the slow scan, unmasking accuracy, effect of changing the R1 limits. (2026-11-30) All numbers are in docs/results.md.
   - Replay half (2026-11-28): python -m tools.measure runs the real chain on every recording and writes docs/results.md. All 11 recordings give their expected result with no false alarm, and in every scan R3 fires before R1 (after 4 to 8 ports). Live, main.py now prints under each incident how many seconds after its triggering packet it was shown.
   - Live half (2026-11-30): all 11 tests run again with main.py live, recorded into recordings/live/ with main.py's output next to each recording (.txt). No packet lost, the same results as the recordings, and every first alert shown 0.006 to 0.18 s after its packet. During big floods (T7, T9) the one CPU falls up to about 11 s behind and then catches up.
@@ -39,7 +39,7 @@ Order from the work plan: firewall rules, then Hide (knock client and checker); 
 - [x] Connect the parts in main.py (alerts.publish to db.save_incident and responder.on_incident), and switch B from fake incidents to real ones. (2026-12-20) Integration reviewed.
 - [x] Tests T19 to T21, and the results table. (2026-12-20) All three passed; documented in docs/results.md. Final automated suite: 418 passed, 1 warning.
 - [x] Documentation (each of us for his own parts). (2026-12-21) docs/report.md: how a packet becomes an incident and a response, what each file does, the decisions, and the limits, with who built what per part; README lists every document.
-- [x] The presentation and the demo runbook. (2026-12-21) docs/presentation.md: 14 slides with who presents what, the four demo rounds with the real commands, the pre-demo checklist, what to do when something fails live, the backup-video shot list and the likely questions. The slide count and timings are provisional until Doron confirms the format. The deck itself is docs/presentation.pptx (14 slides, speaker notes in the notes pane); it was built on this VM, which has no PowerPoint or LibreOffice, so Mohamed Osman checked it by eye and accepted it on 2026-12-21.
+- [x] The presentation and the demo runbook. (2026-12-21) docs/presentation.md: 14 slides with who presents what, the four demo rounds with the real commands, the pre-demo checklist, what to do when something fails live, the backup-video shot list and the likely questions. The slide count and timings are provisional until Doron confirms the format. The deck itself is docs/presentation.pptx (14 slides, speaker notes in the notes pane); it was built on this VM, which has no PowerPoint or LibreOffice, so Mohamed Osman checked it by eye and accepted it on 2026-12-21. Restructured on 2026-12-22: three slides now show how the system is built (how it runs, Role A in five files, Role B in four files), the incident slide was dropped because round 1 shows a real incident, and the limits of detection joined the costs slide, so still 14 slides; slides and demo now interleave, one demo round after each mode's slides, about 36 minutes before questions.
 - [ ] The Zoom rehearsal and the backup video. Both need the two VMs and both of us; the checklist and the shot list are in docs/presentation.md.
 
 ## Still open
@@ -65,9 +65,78 @@ Mohammed Egbaria handed off Role B on 2026-12-20 (see "Role B final handoff" bel
 - From the merge (2026-12-20), settled on 2026-12-21. Mohammed's six commits were pulled, the suite run (418 passed, 1 warning, the same as his) and the integration read through:
   - Comments and imports only, no behaviour (commit 7e1b527): (1) responder.py's docstring had still described the old policy ("blocked again at the incident's next update"); its bullets now match may_block_again. (2) knock_checker.py has a module docstring: the knock format, the four checks, and the two callers. (3) main.py's docstring no longer says Role B's parts don't exist yet, and main.py no longer imports threading, db, firewall, modes and responder twice. The suite still passes.
   - data/ ownership: db.py creates data/ and incidents.db the first time the database is opened, owned by whichever program got there first. If sudo main.py runs first they belong to root, and the dashboard, which starts without sudo, can show the page but not write a mode switch or an Unblock. db.py stays as it is; README documents the one-time fix, "sudo chown -R $USER:$USER data". (On Mohammed's machine it probably worked because tools/fake_incidents.py created data/ as his user during B3, before root ever touched it.)
-  - Blocking the same attacker twice: may_block_again allows one successful block per incident, and alerts.py keeps one incident per attacker card for the whole run, so once a block expires that attacker is not blocked again until main.py restarts. Role B's T15 reasoning is accepted, and the wider consequence is in docs/results.md ("One automatic block per attacker per run"). alerts.py stays as it is: changing it would need a new config.yaml key and would invalidate the A8 numbers.
+  - Blocking the same attacker twice: may_block_again allows one successful block per incident, and alerts.py keeps one incident per attacker card for the whole run, so once a block expires that attacker is not blocked again until main.py restarts. Role B's T15 reasoning is accepted, and the wider consequence is in docs/results.md ("One automatic block per incident"). alerts.py stays as it is: changing it would need a new config.yaml key and would invalidate the A8 numbers. (Superseded 2026-12-21: the key was added and the A8 numbers were re-measured unchanged, see "Idle senders are forgotten" below. may_block_again and Role B's T15 reasoning are untouched.)
   - config.yaml defaults: confirmed unchanged (the first item of this section).
   - README has a "Running the system" section with both start commands; before, the dashboard's was only in dashboard/app.py's docstring.
+
+## Idle senders are forgotten (2026-12-21)
+
+Found during our own rehearsal: once Fight back had blocked an attacker, that attacker could never be
+blocked again, however long it waited and whatever it did next, until main.py was restarted. The
+block is one per incident, and an incident used to last the whole run. A detector you have to restart
+by hand to stay protected is not much of a detector.
+
+What changed, file by file:
+- config.yaml: new key `alerts.forget_seconds` (300 at first, 30 from 2026-12-23). 0 or less switches
+  it off, which restores exactly the behaviour the A8 numbers were measured with.
+- tracker.py: `Tracker.forget(mac)` drops that card's senders and the connections they opened.
+- rules.py: `forget_card(senders, mac)` plus `Rules.forget(mac)`, which clears R1, R2, R3, HIDE and
+  the attempt counts for every sender behind the card.
+- alerts.py: `Alerts.forget(mac)` publishes whatever is still held back, then drops the incident, so
+  the card's next probe starts a new one with a new id. `Detector` remembers each card's last probe
+  by packet time and calls the three forgets before handling a record that arrives after the gap.
+  Only the card's own probes count as activity: our replies and ARP do not.
+- tests/test_forget.py: 13 tests for the boundary, what counts as activity, the 0 switch, and that
+  the tracker and the rules really drop the card.
+
+Deliberately kept: the A6 facts (which card owns which address). They describe the network, not the
+attack, so a returning scanner is named at once instead of waiting for ARP again.
+
+Why the number is measured, not guessed. The longest silence by the attacker's card in any of the 11
+recordings is 15.6 s (t6_slow); the longest by any card is 37.2 s.
+
+Verified: 431 tests pass (418 before, 13 new). `python -m tools.measure` reproduces the generated part
+of docs/results.md byte for byte, so no published number moved. T9 replays to one incident with the
+same id as before, c7cae9a1.
+
+Still true, and deliberate: an attacker who keeps scanning without a pause gets one automatic block
+per incident. Role B's T15 reasoning and may_block_again are untouched.
+
+## The gap set to 30 seconds, and a Reset button (2026-12-23)
+
+Two changes so the demo does not need main.py restarted between parts.
+
+**alerts.forget_seconds: 300 -> 30.** Measured first, by replaying every recording at 10, 15, 20, 25,
+30, 45, 60 and 300 seconds. From 20 upwards every recording gives exactly the result it gives today.
+At 15 and below t6_slow produces no incident at all: its probes are 15 s apart, so the card is
+forgotten between every one and TRW's score never climbs. The cliff is 15.6 s, the longest silence by
+the attacker's card in any recording, so 30 is about twice the margin. Re-running
+`python -m tools.measure` reproduces the generated part of docs/results.md byte for byte.
+The cost, stated: nmap -T0 paces probes about five minutes apart and is out of reach at 30, as it
+nearly was at 300. For anything outside the lab this number should be far higher.
+
+**A Reset button on the dashboard.** It clears what the detector holds in memory - the tracker, the
+rules and the open incidents - so every machine is judged afresh from its next packet. It does not
+touch the saved incidents, the active blocks, the mode or the firewall, so protection never drops
+while it happens. In Fight back a reset makes the attacker eligible for a new block, so an old block
+still has to be ended with Unblock first.
+
+- db.py: "reset" added to REQUEST_KINDS, so it travels the same path as a mode switch and an Unblock.
+- dashboard/app.py: POST /api/reset, admin-only like the others. It takes no body.
+- dashboard/index.html: a Reset button under the mode switch, with a confirmation naming what is and
+  is not cleared.
+- modes.py: use_detector(forget_all) and reset_detector(). A callback, because modes.py is Role B and
+  knows nothing else about Role A; without it a reset fails with a clear reason.
+- alerts.py: Detector.forget_all(), the same three forgets as the idle gap, returning how many cards
+  were forgotten.
+- main.py: connects the two after the detector is built.
+- tests/test_reset.py (10) and two more in tests/test_dashboard.py.
+
+**And the dashboard's latest high-severity detection panel,** beside the health list: the newest
+incident with strong evidence, large, with its rules, scan type, port count and any decoys, spoofing
+or action. It reads the state the page already fetches; no new server work.
+
+Verified: 443 tests pass (431 before, 12 new).
 
 ## Role B final handoff (2026-12-20)
 - A confirmed incident can receive only one successful automatic block. Expiry, manual Unblock, leaving Fight back, or restart do not authorize another automatic block for that same incident. Failed block attempts may be retried; a new confirmed incident is eligible independently.

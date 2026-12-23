@@ -95,6 +95,18 @@ def test_unblock_button_writes_a_request():
     assert [(r["kind"], r["value"]) for r in db.pending_requests()] == [("unblock", "192.168.56.20")]
 
 
+def test_reset_button_writes_a_request_and_changes_nothing_else():
+    """It takes no body: a reset always clears every machine, and never the firewall."""
+    assert post("/api/reset", {}).status_code == 200
+    assert [(r["kind"], r["value"]) for r in db.pending_requests()] == [("reset", "detector")]
+    assert db.current_mode() == "watch"
+
+
+def test_reset_is_for_admins_only():
+    assert post("/api/reset", {}, client=("192.168.56.20", 50000)).status_code == 403
+    assert db.pending_requests() == []
+
+
 @pytest.mark.parametrize("path, body", [
     ("/api/mode", {"mode": "attack"}),
     ("/api/mode", {}),

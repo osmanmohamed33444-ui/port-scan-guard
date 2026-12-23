@@ -6,9 +6,10 @@ What we present, who says what, and exactly how the live demo runs. Every number
 docs/results.md; the commands are the ones the tests actually used (recordings/README.md and
 docs/results.md, "Live runs").
 
-**Provisional until Doron confirms the format.** The slide count and the 20 + 10 minute split below are
-our own assumption. If he asks for a different length, cut slides 4, 6 and 12 first: they are the
-"why it works" slides, and the demo shows the same things.
+**Provisional until Doron confirms the format.** The structure and timings below are our own
+assumption: about 36 minutes before questions. If he asks for less, cut in this order: the stealth
+scan and the normal-traffic check in round 1, slide 8 to half a minute, slide 12 to one minute. Never
+cut slide 5 (TRW) or the slow scan in round 1: together they are the research result.
 
 ## Who presents what
 
@@ -17,7 +18,7 @@ depth. Both of us have read all the code and can answer about either half.
 
 | | Mohamed Osman (Role A) | Mohammed Egbaria (Role B) |
 |---|---|---|
-| Slides | 1-7, 12 | 8-11 |
+| Slides | 1, 2, 4-7, 12, 13; 3 and 14 together | 8-11; 3 and 14 together |
 | Security topics | Scan detection, TRW (published research), decoys and spoofing | Signed one-time knocks, Zero Trust "default deny", the firewall, safe automatic blocking |
 | In the demo | Shares the screen, drives Ubuntu and the dashboard, explains what the defender sees | Takes remote control in Zoom and runs the attacks from Kali |
 
@@ -25,25 +26,67 @@ Since the Role B handoff (2026-12-20) Mohamed Osman carries Role B's side of the
 can also answer about firewall.py, modes.py and responder.py if Mohammed is asked something and
 wants a second voice. Who *built* each part stays as the table says, and docs/report.md says it too.
 
+## How the talk runs
+
+Slides open each part, the live demo proves it, and the slides never all come first. Each of us owns
+complete blocks: his explanation, then his demo.
+
+| Part | Who | Slides | Then live | About |
+|---|---|---|---|---|
+| 1. Opening | Mohamed; both on slide 3 | 1, 2, 3 | - | 4.5 min |
+| 2. Watch | Mohamed | 4, 5, 6, 7 | round 1 | 13.5 min |
+| 3. Hide | Mohammed | 8, 9, 10 | round 2 | 9 min |
+| 4. Fight back | Mohammed | 11 | round 3 | 5 min |
+| 5. Close | both | 12, 13, 14 | round 4, the replay command | 4.5 min |
+
+**Where the slides are used.** Parts 1 and 5 are slides only. Parts 2, 3 and 4 each start on slides
+and then leave them for the live machines; during a round the "slide" is the screen itself: the
+dashboard in the browser, the Kali window and Ubuntu's tmux. The deck is already in this order, so we
+simply leave it at three points and come back.
+
+**Switching over Zoom.** Share the entire screen, not the PowerPoint window, so moving to the VMs is
+Alt+Tab with no re-sharing. With one laptop screen the presenter view would be shared too, so run the
+slideshow normally and keep the speaker notes on paper or a phone. Arrange the live windows before
+starting, so each switch lands on something readable.
+
 ## Slide plan
 
 For each slide: the single message, then what we say. Keep one message per slide; the detail lives in
 docs/report.md and the numbers in docs/results.md.
+
+Since 22 December the deck shows how the system is built (slides 3, 7 and 10). The old incident slide
+was dropped, because round 1 shows a real incident on the dashboard, and the limits of detection joined
+the costs on slide 12. Still 14 slides.
 
 **1. Title and the problem (A, 1 min).**
 Message: before an attack comes reconnaissance, and reconnaissance is visible.
 Say: an attacker who wants in first asks which doors exist. That asking is traffic, and traffic we can
 read. Our project detects that asking, hides the door that matters most, and can shut the attacker out.
 
-**2. What we built, in one picture (A, 2 min).**
+**2. What we built, in one picture (A, 1.5 min).**
 Message: one Python program, three modes, each including the one before.
 Show the pipeline from docs/report.md section 2 (card -> capture -> tracker -> rules -> incident ->
 response -> database -> dashboard). Name the three modes and what each adds: Watch detects and
 explains, Hide makes SSH invisible without a signed knock, Fight back blocks a confirmed attacker for
 10 minutes. Say that detection always runs because it only observes; anything that changes traffic is
 switched on deliberately.
+Then say in one breath how capture works, because nothing later explains it: we read headers only;
+live traffic and our recordings go through the same parsing function, so every number measured
+offline is a statement about the live system; and our first live scan lost 82% of its packets to a
+too-small buffer - after the fix, zero dropped in every test.
 
-**3. The three detection rules (A, 2 min).**
+**3. How it runs (both, 2 min).**
+Message: two programs, one database between them, and the firewall in the kernel.
+The runtime picture: Windows on the left (the browser, the knock client), Kali on the right, Ubuntu
+in the middle. On Ubuntu, main.py runs as root (capture through alerts, then the response) and the
+dashboard as a normal user; the only thing they share is a SQLite file. Mohamed takes the left half,
+Mohammed the right. Four points, one per card at the bottom:
+- the dashboard cannot touch the firewall: a click is a request row that main.py applies;
+- the firewall table lives in the kernel, so blocks expire on their own and Hide fails closed;
+- only firewall.py ever runs nft;
+- the Incident record is the contract between the two halves, and it never changed.
+
+**4. The three detection rules (A, 1.5 min).**
 Message: three rules, because one kind of rule cannot catch three kinds of scan.
 - R1, counting: 15 or more different ports from one sender in 10 seconds. Ports, not packets, because
   a browser sends many packets to one or two ports.
@@ -51,7 +94,7 @@ Message: three rules, because one kind of rule cannot catch three kinds of scan.
   inside a normal connection every packet after the first carries ACK.
 - R3, TRW: a score, no clock at all. Explained on the next slide.
 
-**4. TRW, and why a counter cannot catch a slow scan (A, 3 min). The research slide.**
+**5. TRW, and why a counter cannot catch a slow scan (A, 3 min). The research slide.**
 Message: counting needs a time window; a patient attacker just goes slower than the window.
 Jung, Paxson, Berger and Balakrishnan, 2004, "Fast Portscan Detection Using Sequential Hypothesis
 Testing". A normal user connects to services that exist, so almost every first try succeeds; a
@@ -63,7 +106,7 @@ The number to quote (T6, one probe every 15 seconds): **R1 never saw more than 1
 and missed the scan entirely. R3 fired at probe 8, 105 seconds in.** R1 catches it only with a window
 of 211 seconds or more, and then at probe 16, 225 seconds in.
 
-**5. Naming the real attacker (A, 3 min).**
+**6. Naming the real attacker (A, 2 min).**
 Message: the sender's address is a claim; the network card is a fact.
 Nmap can send every probe from several invented addresses (`-D RND:10`) or claim an innocent
 machine's address. A detector that trusts the address raises 11 alerts, or blames the wrong machine
@@ -76,29 +119,26 @@ Numbers: **T7, 10 of 10 decoys listed, one incident, the real attacker named. T8
 192.168.56.20 named from its own ARP request, 192.168.56.1 listed and not blamed. No alert in any
 test ever named an innocent address.**
 
-**6. One incident, explained (A, 2 min).**
-Message: an alert nobody understands is not a defence.
-One incident per attacker for the whole run, repeats merged: T7's 11 addresses and T9's four
-repeated scans are one incident each, not 11 and not 4. Every alert says "possible scan", names the
-rule and shows the evidence, for example "R1: 15 different ports in 13.9 ms". confirmed means strong
-evidence (R3, or R1 together with R2 or HIDE) **and** a named attacker, and only confirmed incidents
-can ever be blocked.
+**7. Role A in five files (A, 2 min).**
+Message: how detection is built - five files, one decision each.
+capture.py and replay.py (A2): one parser for live and replay, and packet time, not the clock.
+tracker.py (A3): a sender is the claimed address with the card; only our own reset means closed.
+rules.py (A4, A5): every decision final, every number from config.yaml. unmask.py (A6): named only on
+a one-to-one pairing, otherwise "unknown". alerts.py (A7): confirmed means strong evidence and a named
+attacker. On the right, the decision logic of R3 as rules.py runs it, with the bookkeeping lines left
+out; if asked where `s` comes from, it is the sender's own TRW state, fetched with
+`self.senders.setdefault(...)`. Close on the proof line: 431 tests, 11 recordings, and a replay that
+reproduces every published number byte for byte.
+**Then live: round 1.**
 
-**7. Honest limits of detection (A, 1 min).**
-Message: we say what we did not prove.
-R3 would call a normal user who tries 4 different closed ports a scanner. Our normal-traffic tests
-touch one port each, so we report "no false alarm in two simple cases", not a false-alarm rate.
-Unmasking works on the local network only, and an attacker who also fakes the MAC can hide which
-address is his, though his decoys still collapse into one machine.
-
-**8. Hide: why SSH (B, 2 min).**
+**8. Hide: why SSH (B, 1.5 min).**
 Message: the door that gives away the whole machine should not be visible to strangers.
 Whoever gets through SSH usually owns the machine, so it draws password guessing and attacks on bugs
 in the SSH software itself. Only administrators need it. This is Zero Trust "default deny": every
 sender is a stranger until it proves otherwise. The public website stays visible; port 22 answers
 exactly like an unused port, so it does not stand out in a scan.
 
-**9. The signed one-time knock (B, 3 min).**
+**9. The signed one-time knock (B, 2.5 min).**
 Message: a secret you can copy is not a secret; a signature you cannot replay is.
 Classic port knocking uses a secret sequence of ports, which anyone watching the wire can copy. Ours
 is one signed UDP packet to a port where nothing listens: "name|address|time|nonce" plus an Ed25519
@@ -112,16 +152,20 @@ each one stops:
 So a captured knock can only ever open SSH for the machine that signed it. On success that one
 address may reach port 22 for 30 seconds; the normal SSH login still applies.
 
-**10. The firewall, and failing safely (B, 2 min).**
-Message: one file touches the firewall, and it fails closed.
-One nft table, `inet guard`, rebuilt at every start, with three sets: blocked and knocked (each
-address with its own expiry, which the kernel enforces even if our program has stopped) and
-hidden_ports. Rules in order: blocked addresses dropped first, so even open connections stop;
-established connections accepted, so an administrator's session outlives the 30-second permission;
-the dashboard accepted only from the administrator; port 22 accepted from a knocked address;
-anything else to a hidden port gets a TCP reset, which is exactly what the kernel sends for an unused
-port. A drop would show as "filtered" and stand out. If our program stops, the rules stay and SSH
-stays hidden - we chose fail-closed, and slide 12 says what that costs.
+**10. Role B in four files (B, 2 min).**
+Message: how the defence is built - four parts, and two firewall decisions.
+firewall.py and guard.nft (B1): one nft table, `inet guard`, rebuilt at every start; three sets,
+blocked and knocked (each address with its own expiry, which the kernel enforces even if our program
+has stopped) and hidden_ports; five rules whose order is the design - blocked addresses dropped first
+so even open connections stop, established connections accepted so an administrator's session
+outlives the 30-second permission. Only this file ever runs nft. knock_client.py and knock_checker.py
+(B2): the signed knock and its four checks. db.py and dashboard/ (B3): SQLite, and an admin-only page
+that never touches the firewall. modes.py and responder.py (B4): a mode switch travels as a request
+row; one block per incident, ten minutes, never a decoy.
+On the right, the two decisions to defend: a TCP reset, not a drop, because that is exactly what the
+kernel sends for an unused port and a drop would show as "filtered"; and fail-closed - if our program
+stops the rules stay and SSH stays hidden, and slide 12 says what that costs.
+**Then live: round 2.**
 
 **11. Fight back, and why it is safe (B, 2 min).**
 Message: an automatic weapon needs its safety catches described before its trigger.
@@ -130,21 +174,31 @@ spoofed address, never the administrator or the allowlist; never an "unknown" at
 expires by itself after 10 minutes and the kernel ends it; the dashboard lists active blocks with an
 Unblock button. One successful automatic block per incident: after T15 showed ordinary web traffic
 re-blocking an address by merely updating an old incident, we decided a false re-block costs more
-than a missed one. Unmasking is what makes this safe at all: without it an attacker could feed us the
-router's address as a decoy and have us block it.
+than a missed one. Since 21 December an incident ends once its attacker has been quiet for five
+minutes (alerts.forget_seconds), so an attacker who goes away and comes back is blocked again without
+a restart; one who scans straight through still gets one block. Unmasking is what makes this safe at
+all: without it an attacker could feed us the router's address as a decoy and have us block it.
+**Then live: round 3.**
 
-**12. What it costs, honestly (A, 2 min).**
-Message: every choice here has a price, and we know ours.
-- Fail-closed means a lockout: if main.py stops in Hide or Fight back, port 22 keeps answering with a
-  reset but nothing reads knocks any more, so even a valid knock opens nothing. Recovery is the VM's
-  own console. We accepted this deliberately; the alternative gives up fail-closed.
-- One block per attacker per run: once a block expires, that attacker is not blocked again until the
-  program restarts.
+**12. What it cannot prove, and what it costs (A, 2 min).**
+Message: we state the limits and the prices before anyone asks.
+Left, what detection cannot prove:
+- R3 can flag a real user: software that probes several ports by design, like a mail client setting
+  itself up, looks exactly like a scanner. That is why the allowlist exists and every block expires.
+- No false-alarm rate: T1 and T2 touch one port each, so our claim is "no false alarm in two simple
+  cases", not a rate.
+- Local network only: routers replace the network card, so unmasking stops at the first router.
+Right, what our choices cost:
+- Fail-closed means a lockout: if main.py stops while hiding, nothing reads knocks, so even a valid
+  knock opens nothing. Recovery is the VM's own console; we hit this for real on 21 December.
 - One CPU under a flood: during T7's 12,000 packets in 9.5 seconds the detector fell about 11 seconds
-  behind, so an incident's later updates were up to 8.16 seconds late. First alerts were not: they
-  need only the first packets.
+  behind, so later updates were up to 8.16 seconds late. First alerts were not.
 - A fast scan finishes in about 1.5 seconds, faster than any block. Blocking stops what comes next,
-  not the scan itself. Against the slow scan it stops the attacker at probe 8.
+  and against the slow scan it stops the attacker at probe 8.
+If asked about nmap -T0, about five minutes between probes: alerts.forget_seconds must stay above the
+slowest probe interval we want to catch, and at 30 seconds -T0 is out of reach. We measured the cliff
+on our own recordings: at 15 seconds or less T6 is missed completely, because its probes are 15 seconds
+apart; from 20 up every recording gives the same result as before. 30 is twice the margin.
 
 **13. Measured results (A, 2 min).** The table from docs/results.md, section 1 and 2.
 Message: every test gave its expected result, twice, and we can repeat it.
@@ -152,23 +206,28 @@ Message: every test gave its expected result, twice, and we can repeat it.
 - In every scan R3 fired before R1, after 4 to 8 ports, where R1 needs 15.
 - Live, every first alert reached the screen 0.006 to 0.18 seconds after the packet that caused it,
   and not one of the 11 live runs lost a single packet.
-- 418 automated tests pass; 18 of 18 practical checks passed; T19 to T21 passed.
-- Replaying a recording gives identical incidents every time, with identical ids.
+- 431 automated tests pass; 18 of 18 practical checks passed; T19 to T21 passed.
+- Replaying a recording gives identical incidents every time, with identical ids: show it, round 4.
 
-**14. Conclusion (both, 1 min).**
+**14. Conclusion (both, 0.5 min).**
 Message: three layers, each measured, each with its price stated.
-Detect, reduce the attack surface, respond. Then the demo.
+Detect, reduce the attack surface, respond. Then questions; leave this slide on screen while
+answering, because the port strip is the picture people remember.
 
 ## The live demo
 
-Three rounds of the same attacker, each round harder for him. Mohamed Osman shares the screen and
-narrates; Mohammed Egbaria takes remote control and attacks from Kali.
+Three rounds of the same attacker, each round harder for him. They are not one block at the end:
+round 1 follows slide 7, round 2 follows slide 10, round 3 follows slide 11, and round 4 is the replay
+command during slide 13 (see "How the talk runs"). Mohamed Osman shares the screen and narrates;
+Mohammed Egbaria takes remote control and attacks from Kali.
 
-**The one rule that makes or breaks the demo: start a fresh `main.py` for every part.** Nothing
-resets during a run - each port's first answer, each R3 decision and each incident last the whole run
-- and a confirmed incident gets only one automatic block. A second scan inside the same run gives R3
-nothing new and gets no second block. This is a documented design choice (docs/progress.md, A4), not
-a bug, and it is worth saying out loud when we restart.
+**The one rule that makes or breaks the demo: start a fresh `main.py` for every part.** While a
+machine keeps probing, everything about it is kept - each port's first answer, each R3 decision and
+its incident - and a confirmed incident gets only one automatic block. A second scan straight after
+the first gives R3 nothing new and gets no second block. Since 21 December a machine that has been
+quiet for 30 seconds (alerts.forget_seconds) is forgotten and starts afresh, so an ordinary pause
+between parts clears it. The dashboard's Reset button does the same at once, without stopping the
+detector. Either way, say out loud why we are doing it.
 
 ### Before the demo
 
@@ -208,7 +267,7 @@ sudo .venv/bin/python -u main.py
 The dashboard runs as the normal user, never as root, and only 192.168.56.1 may open it:
 `http://192.168.56.10:8000` in the browser on the Windows host.
 
-### Round 1, Watch: everything is seen, nothing is touched (about 4 min)
+### Round 1, Watch: everything is seen, nothing is touched (about 5 min)
 
 Mode: Watch. Point out that the attacker's scans all succeed in this round - we are only watching.
 
@@ -228,7 +287,7 @@ Mode: Watch. Point out that the attacker's scans all succeed in this round - we 
    program ever sends FIN+PSH+URG together.
 4. **Slow scan - the one that matters.** Restart `main.py`, then from Kali:
    `sudo nmap -sS -T1 -p 20-40,8080 192.168.56.10`
-   This takes 105 seconds to fire, and that wait is the point. Fill it with slide 4's argument: R1's
+   This takes 105 seconds to fire, and that wait is the point. Fill it with slide 5's argument: R1's
    10-second window never sees more than one port, so counting can never catch this; watch R3's score
    climb by 4 for every closed port. It fires at probe 8. Afterwards: R1 would need a 211-second
    window, and then it would still only fire at probe 16, 225 seconds in.
@@ -298,9 +357,9 @@ cannot bring it back, and the fresh run gives Kali a new incident that may be bl
    alert appear with no block (test T17). This part scans from Kali too, so step 3's block must be
    gone first.
 
-### Round 4, the numbers (about 2 min)
+### Round 4, the numbers, during slide 13 (about 2 min)
 
-Slide 13 and, if asked, `docs/results.md` on screen. End on repeatability:
+On slide 13, in the close, with `docs/results.md` on screen only if asked. End on repeatability:
 
 ```bash
 python main.py --replay recordings/t6_slow.pcap

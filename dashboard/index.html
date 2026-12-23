@@ -36,6 +36,9 @@
   .control { display: flex; flex-direction: column; gap: .5rem; align-items: flex-end; }
   #modeText { margin: 0; font-size: .85rem; max-width: 30rem; text-align: right; }
   .switch { display: flex; gap: .4rem; }
+  .switch.secondary { margin-top: .5rem; }
+  .switch.secondary button { color: var(--muted); }
+  .switch.secondary button:hover { color: var(--text); }
   button { font: inherit; font-size: .85rem; color: var(--text); background: var(--card);
            border: 1px solid var(--border); border-radius: 6px; padding: .3rem .8rem; cursor: pointer; }
   button:hover { border-color: var(--accent); }
@@ -60,6 +63,21 @@
   #status:not(.ok) #summary { color: var(--high); }
   #health { list-style: none; margin: 0; padding: 0; display: grid; gap: .5rem; }
   #health li { display: flex; gap: .75rem; align-items: baseline; }
+
+  /* Latest high-severity detection, beside the health list */
+  .statusGrid { display: grid; grid-template-columns: 1fr minmax(16rem, 21rem);
+                gap: 1.25rem; align-items: start; }
+  @media (max-width: 900px) { .statusGrid { grid-template-columns: 1fr; } }
+  .newest { background: var(--card); border: 1px solid var(--border); border-radius: 12px;
+            padding: 1rem 1.15rem; }
+  .newest.alert { border-color: var(--high); }
+  .newest .label { color: var(--muted); font-size: .72rem; font-weight: 600;
+                   letter-spacing: .1em; text-transform: uppercase; }
+  .newest .who { font-size: 1.7rem; font-weight: 400; line-height: 1.15; margin-top: .4rem;
+                 word-break: break-all; }
+  .newest.alert .who { color: var(--high); }
+  .newest .what { font-size: .9rem; margin-top: .4rem; }
+  .newest .when { color: var(--muted); font-size: .8rem; margin-top: .4rem; }
   .dot { flex: none; width: .6rem; height: .6rem; border-radius: 50%; background: var(--high);
          transform: translateY(-.05rem); }
   .dot.ok { background: var(--healthy); }
@@ -167,14 +185,27 @@
       <button data-mode="hide">Hide</button>
       <button data-mode="fight">Fight back</button>
     </div>
+    <div class="switch secondary">
+      <button id="reset">Reset detector</button>
+    </div>
     <p id="request" class="muted"></p>
   </div>
 </header>
 
 <section id="status">
   <h2>System health</h2>
-  <p id="summary">Loading…</p>
-  <ul id="health"></ul>
+  <div class="statusGrid">
+    <div>
+      <p id="summary">Loading…</p>
+      <ul id="health"></ul>
+    </div>
+    <div id="newest" class="newest">
+      <div class="label">Latest high-severity detection</div>
+      <div class="who" id="newestWho">none yet</div>
+      <div class="what" id="newestWhat">Nothing with strong evidence has been seen.</div>
+      <div class="when" id="newestWhen"></div>
+    </div>
+  </div>
 </section>
 
 <main>
@@ -573,6 +604,7 @@ function show(state) {
   latest = state.incidents;
   blocksNow = state.blocks;
   showCards(state.mode);
+  showNewest();
   showIncidents();
   showDetails();
   showBlocks(state.mode);
@@ -603,6 +635,50 @@ async function send(path, body) {
 for (const button of document.querySelectorAll("button[data-mode]")) {
   button.title = MODES[button.dataset.mode][1];
   button.onclick = () => send("/api/mode", { mode: button.dataset.mode });
+}
+
+// Reset: clears only what the detector holds in memory, so every machine is judged
+// afresh from its next packet. Saved incidents, active blocks and the mode all stay.
+const resetButton = document.getElementById("reset");
+resetButton.title = "Forget every machine the detector is tracking, so the next scan is "
+                  + "judged from scratch. Saved incidents, active blocks and the mode are "
+                  + "not touched.";
+resetButton.onclick = () => {
+  if (confirm("Reset the detector now?\n\nEvery machine it is tracking is forgotten, so "
+            + "the next packet from each starts a new incident. Saved incidents, active "
+            + "blocks, the mode and the firewall rules are all left alone.")) {
+    send("/api/reset", {});
+  }
+};
+
+// The newest high-severity incident, large, beside the health list: the one thing an
+// administrator should see first. High severity means strong evidence (alerts.py).
+function showNewest() {
+  const box = document.getElementById("newest");
+  const high = latest.filter(i => i.severity === "high")
+                     .sort((a, b) => b.last_seen - a.last_seen)[0];
+  box.classList.toggle("alert", Boolean(high));
+  const who = document.getElementById("newestWho");
+  const what = document.getElementById("newestWhat");
+  const when = document.getElementById("newestWhen");
+  if (!high) {
+    who.textContent = "none yet";
+    who.title = "";
+    what.textContent = "Nothing with strong evidence has been seen.";
+    when.textContent = "";
+    return;
+  }
+  who.textContent = high.attacker_ip;
+  who.title = `network card ${high.attacker_mac}`;
+  const rules = high.rules.map(r => (RULES[r] ? RULES[r][0] : r)).join(" · ");
+  const type = SCAN_TYPES[high.scan_type] ? SCAN_TYPES[high.scan_type][0] : high.scan_type;
+  what.textContent = `${rules} — ${type}, ${plural(high.ports_tried, "port")}`;
+  what.title = SEVERITY.high;
+  const extra = [];
+  if (high.decoy_ips.length) extra.push(`${plural(high.decoy_ips.length, "decoy")} listed`);
+  if (high.spoofed) extra.push("spoofed source");
+  if (high.action) extra.push(high.action);
+  when.textContent = `${ago(high.last_seen)}${extra.length ? " · " + extra.join(" · ") : ""}`;
 }
 
 // The newest request: still waiting for main.py, done, or failed (with the reason).

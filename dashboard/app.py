@@ -234,3 +234,10 @@ def request_mode(body: ModeRequest):
 def request_unblock(body: UnblockRequest):
     # Queue a request to remove an IP block.
     return _request("unblock", str(body.ip))
+
+
+@app.post("/api/reset")
+def request_reset():
+    # Queue a request to clear the detector's working memory. It takes no body:
+    # a reset always clears every machine, and never touches the firewall.
+    return _request("reset", "detector")

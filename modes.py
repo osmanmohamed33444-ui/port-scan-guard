@@ -145,6 +145,34 @@ def set_mode(mode: str, now: float | None = None) -> str:
 
 
 
+_forget_all = None          # set by main.py: the detector's forget_all
+
+
+def use_detector(forget_all) -> None:
+    """main.py connects the detector here, so a reset request can reach it.
+
+    Kept as a callback because modes.py is Role B and knows nothing else about
+    Role A: without it a reset request fails with a clear reason instead of
+    reaching into the detector.
+    """
+    global _forget_all
+    _forget_all = forget_all
+
+
+def reset_detector() -> str:
+    """Clear the detector's working memory: every machine starts again from nothing.
+
+    Only memory. Saved incidents, active blocks, the mode and the firewall rules
+    are all untouched, so protection never drops while the reset happens.
+    """
+    if _forget_all is None:
+        raise ValueError("the detector is not running, so there is nothing to reset")
+    forgotten = _forget_all()
+    if not forgotten:
+        return "detector reset: nothing was being tracked"
+    return f"detector reset: {forgotten} machine(s) forgotten"
+
+
 def handle_requests(now: float | None = None) -> None:
 
     # Read all pending requests
@@ -157,6 +185,10 @@ def handle_requests(now: float | None = None) -> None:
             # Handle a manual unblock
             elif request["kind"] == "unblock":
                 result = responder.unblock(request["value"], now)
+
+            # Handle a detector reset
+            elif request["kind"] == "reset":
+                result = reset_detector()
 
             else:
                 raise ValueError(

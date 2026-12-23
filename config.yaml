@@ -16,6 +16,12 @@ trw:                          # slow scans (R3)
   normal_threshold: 0.01
 alerts:
   update_seconds: 10          # an incident's growing counts are published at most this often
+  forget_seconds: 30          # a card silent this long is forgotten: its next probe starts a new
+                              # incident, which Fight back may block again. It must stay above the
+                              # probe spacing of the slowest scan we want to catch: T6's probes are
+                              # 15 s apart, and at 15 or less T6 is missed completely (measured on
+                              # the recordings, 2026-12-23). 0 or less: never forget, the behaviour
+                              # the A8 numbers were measured with.
 knock:
   udp_port: 40000
   max_age_seconds: 30

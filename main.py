@@ -145,6 +145,9 @@ def live(config: dict, clock=time.time) -> None:
             publish=publish
         )
 
+        # B4: let a dashboard reset request reach the detector.
+        modes.use_detector(detector.forget_all)
+
         # B4: Use capture reports as detector heartbeats.
         capture.run_live(
             detector.handle,

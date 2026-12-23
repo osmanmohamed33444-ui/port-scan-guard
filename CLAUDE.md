@@ -34,6 +34,7 @@ Where we are now (what is done and what comes next, for each role):
 - capture.py passes every UDP packet to port 40000 to knock_checker.handle_knock(packet).
 - modes.current() returns "watch", "hide" or "fight"; knock_checker.recently_knocked(ip) returns True or False. In Hide mode, rules.py treats a port-22 attempt without a recent knock as a strong scan signal.
 - Only firewall.py runs nft commands. Only admin_ips from config.yaml may reach the dashboard.
+- main.py calls modes.use_detector(detector.forget_all), so a Reset request from the dashboard can clear the detector's memory. modes.py knows nothing else about Role A, and a reset never touches the firewall, the saved incidents or the mode.
 
 ## Detection rules
 - R1: 15 or more different ports from one source within 10 seconds (count ports, not packets).
@@ -43,6 +44,7 @@ Where we are now (what is done and what comes next, for each role):
 - Scan type, from what happens on an open port: SYN, our SYN-ACK, their RST = "SYN"; SYN, our SYN-ACK, their ACK = "CONNECT"; no flags / only FIN / FIN+PSH+URG = "NULL" / "FIN" / "XMAS". On closed ports SYN and CONNECT look the same: use "UNKNOWN" and say so.
 - Unmasking: group packets by source MAC (decoys share the real attacker's MAC), name the real attacker from the ARP table, list the decoys in decoy_ips, and set spoofed when a claimed address belongs to a different MAC; never blame that address. Local network only.
 - Alerts: one incident per attacker, merging repeats (no duplicate alerts); say "possible scan"; the explanation names the rule and the evidence, for example "R1: 46 different ports in 8 seconds". Only high-confidence incidents get confirmed=True.
+- A card that sends nothing for alerts.forget_seconds is forgotten by the tracker, the rules and alerts, so its next probe starts a new incident that Fight back may block again. The unmasking facts are kept. 0 or less switches this off.
 
 ## Hide: signed one-time knock
 - Each admin has an Ed25519 key pair. The private key stays on the admin's laptop (admin_keys/ is git-ignored); only public keys are on this machine.

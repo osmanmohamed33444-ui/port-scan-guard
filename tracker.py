@@ -102,6 +102,19 @@ class Tracker:
             return self._incoming(record)
         return self._outgoing(record)
 
+    def forget(self, mac: str) -> None:
+        """Drop every sender behind this card, and the connections they opened.
+
+        Called by Detector when the card has been silent for alerts.forget_seconds,
+        so its next probe is a first try again and our first answer counts again.
+        """
+        for sender_key in [k for k in self.senders if k[1] == mac]:
+            del self.senders[sender_key]
+        gone = [c for c, (sender, _) in self._connections.items() if sender.mac == mac]
+        for connection in gone:
+            del self._connections[connection]
+            self._following.pop(connection, None)
+
     def _incoming(self, r: TcpRecord) -> Event | None:
         connection = (r.src_ip, r.sport, r.dport)
         kind = probe_kind(r.flags)

@@ -415,7 +415,7 @@ def status() -> dict[str, dict]:
 
 # --- requests from the dashboard (B4) ---
 
-REQUEST_KINDS = ("mode", "unblock")
+REQUEST_KINDS = ("mode", "unblock", "reset")
 
 
 def add_request(kind: str, value: str,

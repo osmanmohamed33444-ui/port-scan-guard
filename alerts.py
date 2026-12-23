@@ -9,10 +9,15 @@ Alerts keeps one incident per card (MAC), A6's grouping:
   behind the card. Every later detection from any sender behind it goes into
   the same incident: T7's 11 addresses are one incident, and so are T9's four
   runs.
-- It never ends during a run. The tracker, the facts and the rules never
-  forget (an R3 decision is final, R2 fires once per kind), so a new incident
-  for the same card would start without its evidence: a later scan updates
-  the same one. Each live test and each part of the demo starts a fresh run.
+- It ends only when the card goes quiet for alerts.forget_seconds. While the
+  card keeps probing, a later scan updates the same incident rather than
+  starting a new one, because the tracker and the rules keep their evidence
+  (an R3 decision is final, R2 fires once per kind) and a second incident
+  would start without it. Detector._forget_if_idle drops the whole card after
+  the gap, so an attacker who comes back later gets a new incident, with its
+  own id and start time, which Fight back may block again. Set
+  forget_seconds to 0 for the behaviour before 2026-12-21, when nothing was
+  ever forgotten and only restarting the program cleared a card.
 
 Severity and confirmed:
 - Strong evidence: R3 (TRW decided "scanner"), or R1 together with R2 or
@@ -50,6 +55,7 @@ import uuid
 from dataclasses import dataclass, field
 from datetime import datetime
 
+from capture import TcpRecord
 from models import Incident
 from rules import EXAMPLES, STEALTH, Rules, key, scan_type
 from tracker import Event, Tracker
@@ -124,6 +130,17 @@ class Alerts:
         for card in self.cards.values():
             if card.held_back:
                 self._flush(card)
+
+    def forget(self, mac: str) -> None:
+        """End this card's incident: publish what is still held back, then drop it.
+
+        Called by Detector before the tracker forgets the card, so the final
+        publish is still built from the card's full evidence. The card's next
+        probe starts a new incident, with a new id and its own start time.
+        """
+        card = self.cards.pop(mac, None)
+        if card is not None and card.held_back:
+            self._flush(card)
 
     def _changes(self, event: Event | None, detections: list, new_fact: bool) -> list[Card]:
         """The cards whose incident this record can have changed in a field in AT_ONCE.
@@ -200,12 +217,54 @@ class Detector:
         self.facts = Facts(config["local_network"])
         self.rules = Rules(config, current_mode, recently_knocked)
         self.alerts = Alerts(config, self.tracker, self.rules, self.facts, publish)
+        self.forget_seconds = config["alerts"]["forget_seconds"]
+        self.active: dict[str, float] = {}     # card -> the packet time of its latest probe
 
     def handle(self, record) -> None:
+        card = record.src_mac if isinstance(record, TcpRecord) and record.direction == "in" else None
+        if card is not None:
+            self._forget_if_idle(card, record.time)
+            self.active[card] = record.time
         event = self.tracker.update(record)
         new_fact = self.facts.update(record)
         detections = self.rules.check(event) if event is not None else []
         self.alerts.update(record.time, event, detections, new_fact)
+
+    def forget_all(self) -> int:
+        """Forget every card at once, and say how many. The operator's reset.
+
+        The same three forgets as _forget_if_idle, so a reset leaves the detector
+        exactly as a long silence would. Saved incidents, active blocks and the
+        firewall are untouched: this clears only what is held in memory.
+        """
+        cards = set(self.active) | set(self.alerts.cards)
+        for card in cards:
+            self.alerts.forget(card)
+            self.tracker.forget(card)
+            self.rules.forget(card)
+        self.active.clear()
+        return len(cards)
+
+    def _forget_if_idle(self, card: str, now: float) -> None:
+        """A card that has sent us nothing for alerts.forget_seconds starts again from
+        nothing: a new incident, a fresh TRW test, every port a first try.
+
+        Only the card's own probes count as activity, by packet time, so a replay
+        forgets at the same records every time. Our replies and ARP do not: the
+        question is whether this machine has stopped probing us.
+
+        The facts of A6 (which card owns which address) are deliberately kept. They
+        are what the network is, not evidence of an attack, so a returning scanner is
+        named at once instead of waiting for ARP again.
+        """
+        if self.forget_seconds <= 0:           # switched off: the behaviour before 2026-12-21
+            return
+        last = self.active.get(card)
+        if last is None or now - last < self.forget_seconds:
+            return
+        self.alerts.forget(card)               # first: its last publish needs the evidence below
+        self.tracker.forget(card)
+        self.rules.forget(card)
 
     def finish(self) -> None:
         """The end of the run: publishes what is still held back."""

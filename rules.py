@@ -89,6 +89,13 @@ def key(sender: Sender) -> tuple[str, str]:
     return (sender.ip, sender.mac)
 
 
+def forget_card(senders: dict, mac: str) -> None:
+    """Drop every sender of this card from one rule's state. A sender key is
+    (claimed address, MAC), so one card can have many: all of T7's 11 addresses."""
+    for sender_key in [k for k in senders if k[1] == mac]:
+        del senders[sender_key]
+
+
 # --- R1: fast scan ---
 
 @dataclass
@@ -292,6 +299,17 @@ class Rules:
         """The current evidence of every rule that fired for this sender."""
         return [line for rule in (self.r1, self.r2, self.r3, self.hide)
                 for line in rule.evidence(sender)]
+
+    def forget(self, mac: str) -> None:
+        """Forget every sender behind this card, in every rule.
+
+        Called by Detector when the card has been silent for alerts.forget_seconds.
+        R3's decision is final per sender, and R2 fires once per sender and kind,
+        so without this a returning scanner would give the rules nothing new.
+        """
+        for senders in (self.r1.senders, self.r2.senders, self.r3.senders,
+                        self.hide.senders, self.attempts):
+            forget_card(senders, mac)
 
 
 # --- scan type (A5) ---
